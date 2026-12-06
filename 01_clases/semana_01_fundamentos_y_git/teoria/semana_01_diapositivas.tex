@@ -131,6 +131,9 @@
 \end{frame}
 
 \begin{frame}{¿Por qué el Error de Entrenamiento Siempre Baja y el de Test No?}
+    \small
+    \setlength{\abovedisplayskip}{4pt}
+    \setlength{\belowdisplayskip}{4pt}
     \begin{block}{1. Demostración en Entrenamiento (Modelos Anidados)}
         Si una familia más flexible $\mathcal{F}_2$ contiene a $\mathcal{F}_1$ ($\mathcal{F}_1 \subset \mathcal{F}_2$), minimizar en un conjunto más grande \textbf{nunca puede dar un mínimo mayor}:
         \[
@@ -139,41 +142,44 @@
             \;\le\;
             \min_{f \in \mathcal{F}_1} \frac{1}{n}\sum_{i=1}^n \big(y_i - f(x_i)\big)^2.
         \]
-        \footnotesize\textbf{Ejemplo:} toda recta ($\beta_0 + \beta_1 x$) es una parábola ($\beta_0 + \beta_1 x + \beta_2 x^2$) con $\beta_2 = 0$. En el peor caso, la parábola elige $\beta_2 = 0$ y empata a la recta (igual que agregar variables en MCO nunca reduce el $R^2$ de entrenamiento).
+        \footnotesize\textbf{Ejemplo:} toda recta ($\beta_0 + \beta_1 x$) es una parábola ($\beta_0 + \beta_1 x + \beta_2 x^2$) con $\beta_2 = 0$; en el peor caso elige $\beta_2 = 0$ y empata a la recta (igual que agregar variables en MCO nunca baja el $R^2$).
     \end{block}
     \vspace{2pt}
     \begin{alertblock}{2. Comportamiento en Prueba (Test): Forma de ``U''}
-        En datos nuevos $(x_0, Y_0)$, el ruido $\varepsilon_0$ es independiente del ruido memorizado en entrenamiento. Al crecer la complejidad $c$:
+        En datos nuevos $(x_0, Y_0)$, $\varepsilon_0$ es independiente del ruido memorizado en entrenamiento. Al crecer la complejidad $c$:
         \[
             \frac{\partial\,\text{MSE}_{\text{test}}}{\partial c}
             = \underbrace{\frac{\partial\,\text{Sesgo}^2}{\partial c}}_{<\,0}
             + \underbrace{\frac{\partial\,\text{Var}}{\partial c}}_{>\,0}.
         \]
-        \footnotesize Pasado el punto óptimo, el aumento en varianza supera la caída del sesgo ($\left|\Delta\,\text{Sesgo}^2\right| < \Delta\,\text{Var}$) y el error en Test sube.
+        \footnotesize Pasado el punto óptimo, el alza en varianza supera la caída del sesgo ($\left|\Delta\,\text{Sesgo}^2\right| < \Delta\,\text{Var}$) y el error en Test sube.
     \end{alertblock}
 \end{frame}
 
 \begin{frame}{¿Por qué ML Requiere Menos Supuestos que la Econometría Clásica?}
+    \small
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{block}{Econometría Clásica (MCO / Gauss--Markov)}
-                Para que $\hat{\beta}$ sea MELI y sus pruebas $t$ y $F$ sean válidas en muestras finitas, exigimos supuestos fuertes:
+                Para que $\hat{\beta}$ sea MELI y las pruebas $t$ y $F$ sean exactas, exigimos supuestos fuertes:
                 \begin{itemize}
-                    \item Linealidad en los parámetros y forma funcional correcta.
+                    \setlength{\itemsep}{2pt}
+                    \item Linealidad y forma funcional correcta.
                     \item Exogeneidad estricta: $\mathbb{E}[\varepsilon \mid X] = 0$.
                     \item Homocedasticidad y no autocorrelación.
-                    \item Ausencia de multicolinealidad perfecta/severa.
-                    \item \textbf{Normalidad de los errores} ($\varepsilon \sim \mathcal{N}(0, \sigma^2 I)$) para inferencia exacta.
+                    \item Ausencia de multicolinealidad severa.
+                    \item \textbf{Normalidad} ($\varepsilon \sim \mathcal{N}(0, \sigma^2 I)$).
                 \end{itemize}
             \end{block}
         \end{column}
         \begin{column}{0.48\textwidth}
             \begin{alertblock}{Enfoque Machine Learning}
                 \begin{itemize}
-                    \item \textbf{No requiere normalidad} de residuos, homocedasticidad ni linealidad previa.
-                    \item Tolera multicolinealidad fuerte (via regularización o árboles) y relaciones no lineales complejas.
-                    \item Acepta introducir un \textbf{sesgo controlado} si reduce drásticamente la varianza.
-                    \item \textbf{Supuesto clave que SÍ necesita:} que los datos de entrenamiento y los datos futuros provengan de una distribución similar (si cambia $\Rightarrow$ \textit{Data Drift}).
+                    \setlength{\itemsep}{2pt}
+                    \item \textbf{No requiere normalidad}, homocedasticidad ni linealidad previa.
+                    \item Tolera multicolinealidad fuerte (regularización/árboles) y no linealidades.
+                    \item Acepta un \textbf{sesgo controlado} si reduce fuertemente la varianza.
+                    \item \textbf{Supuesto clave:} los datos futuros provienen de una distribución similar (si cambia $\Rightarrow$ \textit{Data Drift}).
                 \end{itemize}
             \end{alertblock}
         \end{column}
