@@ -225,6 +225,26 @@
     \end{columns}
 \end{frame}
 
+\begin{frame}{Otros Imputadores Especializados: Panorama Práctico}
+    Más allá de \texttt{SimpleImputer}, \texttt{KNN} y \texttt{MICE}, existen enfoques específicos según la estructura de los datos:
+    \vspace{4pt}
+    \small
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabular}{@{}p{3.4cm}p{4.6cm}p{5.0cm}@{}}
+            \toprule
+            \textbf{Enfoque / Imputador} & \textbf{¿Cómo funciona?} & \textbf{¿Cuándo conviene usarlo?} \\
+            \midrule
+            \textbf{Imputación por grupos} (\textit{Group-wise}) & Rellena con la mediana/moda dentro de cada estrato (ej. por región o sector CIIU). & Encuestas (ENAHO) y cartera bancaria con fuerte heterogeneidad entre segmentos. \\
+            \textbf{MissForest} (MICE con árboles) & Reemplaza la regresión lineal de MICE por un \textit{Random Forest}. & Relaciones fuertemente no lineales e interacciones complejas entre variables. \\
+            \textbf{Series de tiempo} (\texttt{ffill}, interpolación, Kalman) & Arrastra el último valor observado (\textit{Forward Fill}) o interpola en el tiempo. & Series macro (BCRP) o saldos mensuales. \textbf{Evitar \texttt{bfill}} (fuga del futuro). \\
+            \textbf{Manejo nativo} (XGBoost / LightGBM) & El árbol aprende automáticamente hacia qué rama enviar los \texttt{NaN}. & Modelos de \textit{Boosting} en producción con presencia de señal MNAR. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
 \begin{frame}{Arquitectura Limpia: \texttt{ColumnTransformer} + \texttt{Pipeline}}
     En datos económicos reales mezclamos variables numéricas y categóricas:
     \begin{itemize}
