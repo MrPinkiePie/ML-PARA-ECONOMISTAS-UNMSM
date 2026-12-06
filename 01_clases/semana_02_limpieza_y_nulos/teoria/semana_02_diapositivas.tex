@@ -40,8 +40,8 @@
 \begin{frame}{Objetivos de la Sesión}
     \begin{enumerate}
         \item Comprender a fondo los tres mecanismos estadísticos de ausencia de datos (\textbf{MCAR, MAR y MNAR}) en encuestas y registros bancarios.
-        \item Dominar las estrategias de imputación univariada y multivariada (\textbf{KNN}, \textbf{MICE / \texttt{IterativeImputer}}) y el uso de indicadores de ausencia.
-        \item Implementar transformaciones limpias con \texttt{ColumnTransformer} y \texttt{Pipeline} sin cometer \textbf{\textit{data leakage}}.
+        \item Dominar las estrategias de imputación univariada y multivariada (\textbf{KNN} y sus métricas de distancia, \textbf{MICE / \texttt{IterativeImputer}}) y el indicador de ausencia.
+        \item Comprender qué es el \textbf{\textit{Data Leakage}} y cómo prevenirlo usando \texttt{ColumnTransformer} y \texttt{Pipeline}.
     \end{enumerate}
     \vspace{6pt}
     \begin{block}{Lectura de referencia}
@@ -55,7 +55,7 @@
         \setlength{\itemsep}{4pt}
         \item \textbf{Restricción algorítmica:} modelos como regresión lineal/logística, SVM y PCA en \texttt{scikit-learn} fallan si reciben valores \texttt{NaN}.
         \item \textbf{Sesgo de selección:} eliminar filas (\texttt{dropna()}) puede descartar el 40\%--60\% de la muestra y distorsionar la población real.
-        \item \textbf{Exigencia regulatoria (SBS / Banca):} en entidades financieras supervisadas \textbf{no está permitido descartar registros con nulos arbitrariamente}; el modelo debe poder evaluar al 100\% de solicitantes y todo tratamiento de faltantes debe ser auditable y no alterar la tasa real de morosidad.
+        \item \textbf{Exigencia regulatoria (SBS / Banca):} en entidades financieras supervisadas \textbf{no está permitido descartar registros con nulos arbitrariamente}; el modelo debe evaluar al 100\% de solicitantes y todo tratamiento debe ser auditable sin alterar la tasa real de morosidad.
         \item \textbf{Señal predictiva:} en finanzas, el hecho mismo de que falte un dato (ej. sin historial crediticio o ingreso no declarado) suele correlacionarse con el riesgo.
     \end{itemize}
 \end{frame}
@@ -120,49 +120,87 @@
     \end{alertblock}
 \end{frame}
 
-\begin{frame}{Imputación Multivariada (1/2): \texttt{KNNImputer} e Indicador de Ausencia}
-    Cuando sospechamos \textbf{MAR}, aprovechamos las demás variables observadas para estimar el valor faltante:
-    \vspace{4pt}
-    \begin{block}{\texttt{KNNImputer} ($k$ Vecinos Más Cercanos)}
-        \begin{itemize}
-            \item Para una observación con un dato faltante, busca los $k$ clientes más parecidos según la distancia euclidiana en las demás columnas observadas y promedia sus valores.
-            \item \textbf{Requisito clave:} siempre \textbf{escalar} las variables antes (si no, una variable en miles de soles domina la distancia frente a una en años).
-            \item \textbf{Desventaja:} es lento en bases grandes ($O(n^2)$) y pierde precisión con muchas columnas.
-        \end{itemize}
-    \end{block}
-    \vspace{4pt}
-    \begin{block}{Indicador de Ausencia (\texttt{add\_indicator=True})}
-        Crea una variable \textit{dummy} adicional $I(X_j \text{ es nulo}) \in \{0, 1\}$. Permite que el modelo capture señal predictiva bajo \textbf{MNAR} (ej. diferencia de riesgo entre declarar y no declarar ingresos).
-    \end{block}
+\begin{frame}{Imputación Multivariada (1/3): Cómo Funciona \texttt{KNNImputer}}
+    Para imputar un valor faltante en la observación $x$, \texttt{KNNImputer} busca los \textbf{$k$ vecinos más cercanos} según las variables observadas en común y estima el dato como un promedio:
+    \[
+        \hat{x}_{ij} = \frac{\sum_{l \in \mathcal{N}_k(i)} w_{il}\, x_{lj}}{\sum_{l \in \mathcal{N}_k(i)} w_{il}}
+    \]
+    \begin{itemize}
+        \setlength{\itemsep}{3pt}
+        \item \textbf{\texttt{weights="uniform"}:} todos los $k$ vecinos pesan igual ($w_{il} = 1$).
+        \item \textbf{\texttt{weights="distance"}:} los vecinos más cercanos pesan más ($w_{il} = 1 / d(x_i, x_l)$).
+        \item \textbf{Escalamiento obligatorio:} siempre estandarizar antes; de lo contrario, una variable en miles de soles (ingreso) domina totalmente la distancia frente a una en años (edad).
+        \item \textbf{Indicador de ausencia (\texttt{add\_indicator=True}):} añade una \textit{dummy} $I(X_j \text{ es nulo})$ para retener señal bajo \textbf{MNAR}.
+    \end{itemize}
 \end{frame}
 
-\begin{frame}{Imputación Multivariada (2/2): MICE (\texttt{IterativeImputer})}
-    \textbf{MICE} (\textit{Multivariate Imputation by Chained Equations}) imputa usando \textbf{regresiones en cadena}:
-    \begin{enumerate}
-        \setlength{\itemsep}{2pt}
-        \item \textbf{Inicialización:} rellena temporalmente los nulos con un valor simple (ej. mediana) para arrancar.
-        \item \textbf{Ciclo de regresiones:} toma la 1.\textsuperscript{a} columna con nulos (ej. \texttt{ingreso}) como $Y$, estima una regresión (por defecto \texttt{BayesianRidge}) usando las demás columnas como $X$, y predice sus valores faltantes.
-        \item \textbf{Encadenamiento:} pasa a la siguiente columna con nulos (ej. \texttt{ratio\_deuda}) usando ya el \texttt{ingreso} actualizado.
-        \item \textbf{Iteración:} repite el ciclo varias rondas (\texttt{max\_iter=10}) hasta converger.
-    \end{enumerate}
-    \vspace{4pt}
+\begin{frame}{Imputación Multivariada (2/3): Métricas de Distancia en KNN}
+    \small
     \begin{table}
         \centering
-        \renewcommand{\arraystretch}{1.15}
-        \footnotesize
-        \begin{tabular}{@{}p{2.8cm}p{3.4cm}p{3.2cm}p{3.4cm}@{}}
+        \renewcommand{\arraystretch}{1.3}
+        \begin{tabular}{@{}p{2.6cm}p{4.6cm}p{5.8cm}@{}}
             \toprule
-            \textbf{Método} & \textbf{¿Usa otras variables?} & \textbf{Velocidad} & \textbf{Mejor caso de uso} \\
+            \textbf{Distancia} & \textbf{Fórmula entre $x$ y $z$} & \textbf{¿Cuándo conviene usarla?} \\
             \midrule
-            \texttt{SimpleImputer} & No & Muy rápido & \textit{Baseline} rápido / MCAR \\
-            \texttt{KNNImputer} & Sí (por distancia) & Lento en $n$ grande & Tablas pequeñas/medianas \\
-            \textbf{MICE (\texttt{Iterative})} & Sí (por regresiones) & Rápido / escalable & Datos económicos correlacionados \\
+            \textbf{Euclidiana ($L_2$)} & $\displaystyle \sqrt{\sum_{j=1}^p (x_j - z_j)^2}$ & Variables continuas escaladas, sin \textit{outliers} extremos y dimensión moderada. (\texttt{scikit-learn} usa \texttt{nan\_euclidean} por defecto). \\
+            \textbf{Manhattan ($L_1$)} & $\displaystyle \sum_{j=1}^p |x_j - z_j|$ & Datos con \textbf{\textit{outliers}} (no eleva diferencias al cuadrado) o \textbf{alta dimensionalidad} (muchas columnas). \\
+            \textbf{Minkowski ($L_q$)} & $\displaystyle \left(\sum_{j=1}^p |x_j - z_j|^q\right)^{1/q}$ & Familia general: recupera Manhattan ($q=1$) y Euclidiana ($q=2$). \\
+            \textbf{Coseno} & $\displaystyle 1 - \frac{x \cdot z}{\|x\|\,\|z\|}$ & Cuando importa el \textbf{perfil/proporción} más que la escala absoluta (ej. estructura porcentual del gasto). \\
             \bottomrule
         \end{tabular}
     \end{table}
 \end{frame}
 
-\begin{frame}{El Pecado Capital: \textit{Data Leakage} al Imputar}
+\begin{frame}{Imputación Multivariada (3/3): MICE (\texttt{IterativeImputer})}
+    \textbf{MICE} (\textit{Multivariate Imputation by Chained Equations}) imputa usando \textbf{regresiones en cadena}:
+    \begin{enumerate}
+        \setlength{\itemsep}{4pt}
+        \item \textbf{Inicialización:} rellena temporalmente los nulos con un valor simple (ej. mediana) para poder arrancar.
+        \item \textbf{Ciclo de regresiones:} toma la 1.\textsuperscript{a} columna con nulos (ej. \texttt{ingreso}) como $Y$, estima una regresión (por defecto \texttt{BayesianRidge}) usando las demás columnas como $X$, y predice sus valores faltantes.
+        \item \textbf{Encadenamiento:} pasa a la siguiente columna con nulos (ej. \texttt{ratio\_deuda}) usando ya el \texttt{ingreso} recién actualizado.
+        \item \textbf{Iteración:} repite el ciclo varias rondas (\texttt{max\_iter=10}) hasta que los valores imputados convergen.
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Comparativa Práctica de Métodos de Imputación}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.35}
+        \small
+        \begin{tabular}{@{}p{2.9cm}p{3.1cm}p{2.9cm}p{4.1cm}@{}}
+            \toprule
+            \textbf{Método} & \textbf{¿Usa otras variables?} & \textbf{Costo computacional} & \textbf{Mejor caso de uso} \\
+            \midrule
+            \texttt{SimpleImputer} & No (univariado) & Muy rápido & \textit{Baseline} inicial / mecanismo MCAR \\
+            \texttt{KNNImputer} & Sí (por distancia) & Lento en $n$ grande ($O(n^2)$) & Tablas pequeñas o medianas, relaciones locales no lineales \\
+            \textbf{MICE (\texttt{Iterative})} & Sí (por regresiones) & Rápido y escalable & Bases económicas/bancarias con variables correlacionadas \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{6pt}
+    \begin{block}{Regla práctica en la industria}
+        Empieza siempre con \texttt{SimpleImputer(strategy="median", add\_indicator=True)} como \textit{baseline} y valida con \textit{Cross-Validation} si \texttt{KNNImputer} o \texttt{IterativeImputer} realmente mejoran el desempeño fuera de muestra.
+    \end{block}
+\end{frame}
+
+\begin{frame}{¿Qué es el \textit{Data Leakage} (Fuga de Datos)?}
+    \begin{alertblock}{Definición}
+        El \textbf{\textit{Data Leakage}} ocurre cuando información que \textbf{no estaría disponible en el momento real de predecir} se filtra hacia el entrenamiento del modelo, produciendo métricas artificialmente optimistas que luego se desploman en producción.
+    \end{alertblock}
+    \vspace{4pt}
+    \textbf{Dos formas más frecuentes en Economía y Banca:}
+    \begin{enumerate}
+        \setlength{\itemsep}{4pt}
+        \item \textbf{Fuga en el preprocesamiento (\textit{Train--Test Leakage}):} calcular medias, medianas, escaladores o imputadores sobre \textbf{toda} la base antes de separar \textit{Train} y \textit{Test} (o fuera de cada \textit{fold} de CV).
+        \item \textbf{Fuga del objetivo (\textit{Target Leakage}):} incluir en $X$ variables que son consecuencia de $Y$ o se observan después del evento.
+        \begin{itemize}
+            \item \textit{Ejemplo bancario:} usar ``días en cobranza judicial'' o ``penalidad por atraso'' para predecir si un solicitante caerá en mora al momento de aprobar el crédito.
+        \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Cómo Evitar el \textit{Data Leakage} al Imputar}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{alertblock}{Incorrecto (con fuga de datos)}
