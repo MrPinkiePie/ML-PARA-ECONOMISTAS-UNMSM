@@ -193,45 +193,47 @@
 \end{frame}
 
 \begin{frame}{Estándar en Banca: Binning (Discretización de Variables)}
-    En riesgo crediticio (\textit{credit scoring}), agrupar variables continuas en $B$ tramos (\textit{bins}) ofrece ventajas clave:
+    \small
+    En riesgo crediticio (\textit{credit scoring}), agrupar variables continuas en $B$ tramos (\textit{bins}) aporta:
     \begin{itemize}
-        \setlength{\itemsep}{2pt}
-        \item \textbf{Inmunidad a \textit{outliers}:} un ingreso extremo cae en el tramo superior sin distorsionar el modelo.
-        \item \textbf{Manejo nativo de nulos:} los \texttt{NaN} forman su propio tramo (\textit{Missing}), preservando señal MNAR.
-        \item \textbf{Captura no linealidades} manteniendo interpretabilidad para el regulador (SBS).
+        \setlength{\itemsep}{1pt}
+        \item \textbf{Inmunidad a \textit{outliers}:} los extremos caen en el tramo superior sin distorsionar el modelo.
+        \item \textbf{Manejo nativo de nulos:} los \texttt{NaN} forman su propio tramo (\textit{Missing}), reteniendo señal MNAR.
+        \item \textbf{No linealidades interpretables:} facilita auditoría y transparencia ante el regulador (SBS).
     \end{itemize}
-    \vspace{4pt}
+    \vspace{2pt}
     \begin{table}
         \centering
-        \renewcommand{\arraystretch}{1.22}
+        \renewcommand{\arraystretch}{1.15}
         \footnotesize
         \begin{tabular}{@{}p{2.9cm}p{4.7cm}p{5.2cm}@{}}
             \toprule
             \textbf{Método} & \textbf{¿Cómo crea los tramos?} & \textbf{Ventajas y limitaciones} \\
             \midrule
-            \texttt{pd.cut} (Ancho fijo) & Intervalos de igual longitud entre $\min$ y $\max$. & Simple, pero muy \textbf{sensible a \textit{outliers}} (deja tramos casi vacíos). \\
-            \texttt{pd.qcut} (Frecuencia fija) & Cuantiles con igual cantidad de clientes por tramo (cuartiles, deciles). & Robusto a \textit{outliers}, pero ignora la variable objetivo $Y$ (mora). \\
-            \texttt{OptimalBinning} (Supervisado) & Optimiza los cortes usando $Y$ para maximizar el IV con monotonicidad. & \textbf{Estándar en banca}; requiere ajustarse solo en \textit{Train}. \\
+            \texttt{pd.cut} (Ancho fijo) & Intervalos de igual longitud entre $\min$ y $\max$. & Simple, pero muy \textbf{sensible a \textit{outliers}} (tramos casi vacíos). \\
+            \texttt{pd.qcut} (Frecuencia fija) & Cuantiles con igual cantidad de clientes (cuartiles, deciles). & Robusto a \textit{outliers}, pero ignora la variable objetivo $Y$. \\
+            \texttt{OptimalBinning} (Supervisado) & Optimiza los cortes usando $Y$ para maximizar el IV con monotonicidad. & \textbf{Estándar en banca}; ajustar siempre solo en \textit{Train}. \\
             \bottomrule
         \end{tabular}
     \end{table}
 \end{frame}
 
 \begin{frame}{\textit{Weight of Evidence} (WoE): Fórmula e Interpretación}
-    Para cada tramo $b = 1, \dots, B$ de una variable, sea $N_{b,0}$ el número de \textbf{buenos pagadores} ($Y=0$) y $N_{b,1}$ el número de \textbf{malos / morosos} ($Y=1$). Definimos las proporciones de columna:
+    \small
+    \setlength{\abovedisplayskip}{4pt}
+    \setlength{\belowdisplayskip}{4pt}
+    Para cada tramo $b = 1, \dots, B$, sea $N_{b,0}$ el número de \textbf{buenos} ($Y=0$) y $N_{b,1}$ el de \textbf{malos} ($Y=1$), con totales $N_0$ y $N_1$ en toda la cartera:
     \[
-        \%\text{Buenos}_b = \frac{N_{b,0}}{N_0}, \qquad \%\text{Malos}_b = \frac{N_{b,1}}{N_1}.
-    \]
-    El \textbf{Weight of Evidence (WoE)} del tramo $b$ se define como:
-    \[
+        \%\text{Buenos}_b = \frac{N_{b,0}}{N_0}, \qquad
+        \%\text{Malos}_b = \frac{N_{b,1}}{N_1}, \qquad
         \text{WoE}_b = \ln\!\left(\frac{\%\text{Buenos}_b}{\%\text{Malos}_b}\right).
     \]
     \begin{itemize}
         \setlength{\itemsep}{2pt}
-        \item $\text{WoE}_b > 0$: el tramo concentra proporcionalmente más \textbf{buenos} que malos (menor riesgo que el promedio).
-        \item $\text{WoE}_b < 0$: el tramo concentra más \textbf{malos} (mayor riesgo que el promedio).
+        \item $\text{WoE}_b > 0$: el tramo concentra proporcionalmente más \textbf{buenos} (menor riesgo que el promedio).
+        \item $\text{WoE}_b < 0$: el tramo concentra proporcionalmente más \textbf{malos} (mayor riesgo que el promedio).
         \item \textbf{Linealización:} $X \mapsto \text{WoE}(X)$ linealiza la relación con el \textit{log-odds} de la Regresión Logística.
-        \item \textbf{No requiere estandarización adicional:} todas las variables (en soles, años o categorías) pasan a una misma escala adimensional de \textit{log-odds} (típicamente $[-2, +2]$), haciendo sus coeficientes comparables.
+        \item \textbf{No requiere estandarización adicional:} todas las variables (soles, años o categorías) pasan a una misma escala adimensional de \textit{log-odds} (típicamente $[-2, +2]$), haciendo sus coeficientes comparables.
     \end{itemize}
 \end{frame}
 
