@@ -193,9 +193,9 @@
     \begin{enumerate}
         \setlength{\itemsep}{4pt}
         \item \textbf{Fuga en el preprocesamiento (\textit{Train--Test Leakage}):} calcular medias, medianas, escaladores o imputadores sobre \textbf{toda} la base antes de separar \textit{Train} y \textit{Test} (o fuera de cada \textit{fold} de CV).
-        \item \textbf{Fuga del objetivo (\textit{Target Leakage}):} incluir en $X$ variables que son consecuencia de $Y$ o se observan después del evento.
+        \item \textbf{Fuga del objetivo (\textit{Target Leakage}):} incluir en $X$ información del \textbf{futuro} que es consecuencia de $Y$ y no existe al momento de predecir.
         \begin{itemize}
-            \item \textit{Ejemplo bancario:} usar ``días en cobranza judicial'' o ``penalidad por atraso'' para predecir si un solicitante caerá en mora al momento de aprobar el crédito.
+            \item \textit{Ejemplo:} queremos decidir \textbf{hoy} si aprobar un préstamo nuevo (predecir mora en 12 meses), pero entrenamos usando ``intereses moratorios cobrados'' o ``llamadas de cobranza'' de ese mismo préstamo histórico. En \textit{Test} logra 99\% de acierto, pero en ventanilla hoy ese dato no existe y el modelo fracasa.
         \end{itemize}
     \end{enumerate}
 \end{frame}
