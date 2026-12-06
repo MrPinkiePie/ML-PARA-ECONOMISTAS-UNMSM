@@ -1,0 +1,252 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{90, 105, 125}
+\definecolor{softbg}{RGB}{246, 247, 250}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=unmsmred, fg=white}
+\setbeamercolor{palette secondary}{bg=navy, fg=white}
+\setbeamercolor{palette tertiary}{bg=navy, fg=white}
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{block title}{bg=navy, fg=white}
+\setbeamercolor{block body}{bg=softbg, fg=black}
+\setbeamercolor{block title alerted}{bg=unmsmred, fg=white}
+\setbeamercolor{block body alerted}{bg=softbg, fg=black}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Semana 3: Outliers, WoE e IV]{Semana 3: Tratamiento de \textit{Outliers} e Ingeniería de Atributos en Finanzas y Banca (WoE e IV)}
+\subtitle{Machine Learning para Economistas -- VII Ciclo}
+\author[M. Aguirre]{Mauricio Aguirre Stornaiuolo}
+\institute[FCE -- UNMSM]{Facultad de Ciencias Económicas\\Universidad Nacional Mayor de San Marcos}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Objetivos de la Sesión}
+    \begin{enumerate}
+        \item Distinguir entre \textbf{\textit{outliers} por error} y \textbf{valores extremos reales} en datos económicos y financieros.
+        \item Aplicar métodos de detección y tratamiento de \textit{outliers}: \textbf{IQR}, \textbf{Z-score robusto (MAD)}, \textbf{\textit{Isolation Forest}}, \textbf{Winsorización} y escalamiento robusto.
+        \item Dominar las transformaciones estándar de riesgo crediticio en banca: \textbf{Binning óptimo}, \textbf{\textit{Weight of Evidence} (WoE)} e \textbf{\textit{Information Value} (IV)}.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Lecturas de referencia}
+        Kuhn \& Johnson (2019), Cap. 5--6; Siddiqi (2017), \textit{Intelligent Credit Scoring}, Cap. 6.
+    \end{block}
+\end{frame}
+
+\begin{frame}{¿Qué es un \textit{Outlier} en Economía y Finanzas?}
+    Las distribuciones económicas (ingresos, riqueza, montos de crédito, ventas de empresas) tienen \textbf{colas pesadas} y fuerte asimetría positiva.
+    \vspace{4pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Outlier por error de registro}
+                \begin{itemize}
+                    \item Edad $= 250$ años o ingreso negativo.
+                    \item Error de unidad (S/ 500,000 en lugar de S/ 5,000).
+                    \item \textbf{Acción:} corregir con regla de negocio o tratar como nulo (\texttt{NaN}).
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Valor extremo genuino}
+                \begin{itemize}
+                    \item Cliente VIP con ingreso de S/ 60,000/mes o pyme con gran línea de crédito.
+                    \item \textbf{Nunca borrarlo a ciegas:} distorsiona la cartera real.
+                    \item \textbf{Acción:} Winsorizar, transformar ($\log$) o usar modelos robustos/binning.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Detección Estadística Univariada: IQR vs. Z-score Robusto (MAD)}
+    \begin{block}{1. Regla del Rango Intercuartílico (Tukey / IQR)}
+        Definimos $\text{IQR} = Q_3 - Q_1$. Se marcan como atípicos los valores fuera de:
+        \[
+            \big[\, Q_1 - 1.5\,\text{IQR},\;\; Q_3 + 1.5\,\text{IQR} \,\big].
+        \]
+        No asume normalidad y depende de cuantiles (robusto a colas pesadas).
+    \end{block}
+    \vspace{4pt}
+    \begin{block}{2. Z-score Clásico vs. Z-score Robusto (MAD)}
+        El Z-score clásico $z_i = \frac{x_i - \bar{x}}{s}$ falla porque los propios \textit{outliers} inflan $\bar{x}$ y $s$. En su lugar usamos la \textbf{Desviación Absoluta Mediana (MAD)}:
+        \[
+            \text{MAD} = \text{mediana}\!\left(|x_i - \tilde{x}|\right), \qquad
+            z_i^{\text{rob}} = 0.6745 \cdot \frac{x_i - \tilde{x}}{\text{MAD}}.
+        \]
+        \footnotesize Típicamente se marca como atípico si $|z_i^{\text{rob}}| > 3.5$.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Detección Multivariada con ML: \textit{Isolation Forest}}
+    Un cliente puede parecer normal en cada variable por separado (edad $= 21$ años, crédito $= \text{S/ } 40{,}000$), pero ser \textbf{anómalo en combinación}.
+    \vspace{4pt}
+    \begin{block}{¿Cómo funciona \textit{Isolation Forest}?}
+        \begin{itemize}
+            \setlength{\itemsep}{3pt}
+            \item Construye muchos árboles haciendo \textbf{cortes aleatorios} en variables elegidas al azar.
+            \item \textbf{Intuición:} un punto normal (rodeado de muchos vecinos) necesita \textbf{muchos cortes} para quedar aislado; un \textit{outlier} (aislado en los extremos) queda solo en \textbf{muy pocos cortes}.
+            \item El puntaje de anomalía se basa en la \textbf{profundidad promedio} de aislamiento.
+        \end{itemize}
+    \end{block}
+    \vspace{4pt}
+    \small\textbf{Ventaja clave:} no asume normalidad, escala bien a muchas columnas y captura anomalías multivariadas (muy usado en detección de fraude y auditoría de carteras).
+\end{frame}
+
+\begin{frame}{Tratamiento de \textit{Outliers} y Escalamiento}
+    \begin{enumerate}
+        \setlength{\itemsep}{4pt}
+        \item \textbf{Winsorización (\textit{Capping}):} recorta los extremos a los percentiles $[P_1, P_{99}]$ (o $[P_5, P_{95}]$) calculados \textbf{solo en \textit{Train}} (evitando \textit{data leakage}). No elimina observaciones.
+        \item \textbf{Transformación logarítmica:} $\log(1 + x)$ comprime colas derechas en variables estrictamente positivas (ingresos, ventas, deuda).
+        \item \textbf{Escalamiento según distribución:}
+    \end{enumerate}
+    \vspace{2pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.22}
+        \small
+        \begin{tabular}{@{}p{3.6cm}p{4.3cm}p{5.0cm}@{}}
+            \toprule
+            \textbf{Escalador} & \textbf{Transformación} & \textbf{¿Cuándo conviene?} \\
+            \midrule
+            \texttt{StandardScaler} & $(x - \bar{x}) / s$ & Variables aproximadamente simétricas sin \textit{outliers} fuertes. \\
+            \texttt{RobustScaler} & $(x - \tilde{x}) / \text{IQR}$ & Variables con \textbf{\textit{outliers}} (ingresos, ratios financieros). \\
+            \texttt{QuantileTransformer} & Mapeo a uniforme o normal & Asimetrías extremas y modelos lineales/SVM. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Codificación de Categóricas: \textit{One-Hot} vs. \textit{Target Encoding}}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{\texttt{OneHotEncoder}}
+                \begin{itemize}
+                    \item Crea una columna binaria por categoría.
+                    \item Ideal para \textbf{baja cardinalidad} (ej. tipo de vivienda: 3--5 categorías).
+                    \item Problema: si hay 1,800 distritos o 400 códigos CIIU, dispara la dimensionalidad.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{\texttt{TargetEncoder}}
+                \begin{itemize}
+                    \item Reemplaza cada categoría por la tasa promedio de $Y$ (ej. tasa de mora por sector CIIU).
+                    \item Ideal para \textbf{alta cardinalidad}.
+                    \item \textbf{Cuidado:} riesgo alto de \textit{overfitting} y \textit{data leakage}; requiere suavizado (\textit{smoothing}) y cálculo interno por \textit{cross-fitting} (\texttt{TargetEncoder} de \texttt{sklearn}).
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Estándar en Banca: Binning Óptimo (Discretización)}
+    En riesgo crediticio (\textit{credit scoring}), antes de ajustar una Regresión Logística es estándar agrupar variables continuas en $B$ tramos (\textit{bins}) óptimos (ej. 4 a 6 tramos de ingreso):
+    \vspace{4pt}
+    \begin{itemize}
+        \setlength{\itemsep}{4pt}
+        \item \textbf{Inmunidad a \textit{outliers}:} un ingreso de S/ 80,000 simplemente cae en el tramo más alto ($> \text{S/ } 10{,}000$) sin distorsionar los coeficientes.
+        \item \textbf{Manejo nativo de nulos:} los \texttt{NaN} forman su propio tramo (\textit{Missing}), preservando señal MNAR.
+        \item \textbf{Captura no linealidades} (ej. riesgo en forma de U con la edad) manteniendo interpretabilidad para el regulador (SBS).
+        \item \textbf{Restricción de monotonicidad:} en banca suele exigirse que el riesgo suba o baje monótonamente con la variable (sentido de negocio).
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{\textit{Weight of Evidence} (WoE): Fórmula e Interpretación}
+    Para cada tramo $b = 1, \dots, B$ de una variable, sea $N_{b,0}$ el número de \textbf{buenos pagadores} ($Y=0$) y $N_{b,1}$ el número de \textbf{malos / morosos} ($Y=1$). Definimos las proporciones de columna:
+    \[
+        \%\text{Buenos}_b = \frac{N_{b,0}}{N_0}, \qquad \%\text{Malos}_b = \frac{N_{b,1}}{N_1}.
+    \]
+    El \textbf{Weight of Evidence (WoE)} del tramo $b$ se define como:
+    \[
+        \text{WoE}_b = \ln\!\left(\frac{\%\text{Buenos}_b}{\%\text{Malos}_b}\right).
+    \]
+    \begin{itemize}
+        \setlength{\itemsep}{2pt}
+        \item $\text{WoE}_b > 0$: el tramo concentra proporcionalmente más \textbf{buenos} que malos (menor riesgo que el promedio).
+        \item $\text{WoE}_b < 0$: el tramo concentra más \textbf{malos} (mayor riesgo que el promedio).
+        \item \textbf{Propiedad clave:} transformar $X \mapsto \text{WoE}(X)$ linealiza exactamente la relación con el \textit{log-odds} $\ln\!\left(\frac{P(Y=0\mid X)}{P(Y=1\mid X)}\right)$ de la Regresión Logística.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{\textit{Information Value} (IV): Poder Predictivo en Banca}
+    El \textbf{Information Value (IV)} resume el poder discriminante global de una variable sobre todos sus tramos:
+    \[
+        \text{IV} = \sum_{b=1}^{B} \big(\%\text{Buenos}_b - \%\text{Malos}_b\big) \cdot \text{WoE}_b.
+    \]
+    \small\textit{Nota estadística:} $\text{IV} \ge 0$ siempre, y equivale a la divergencia simétrica de Kullback--Leibler (divergencia de Jeffrey) entre la distribución de buenos y malos.
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.2}
+        \small
+        \begin{tabular}{@{}p{2.6cm}p{9.8cm}@{}}
+            \toprule
+            \textbf{Rango de IV} & \textbf{Interpretación estándar en banca (Siddiqi, 2017)} \\
+            \midrule
+            $< 0.02$ & Sin poder predictivo útil (candidata a descartar). \\
+            $0.02 \text{ -- } 0.10$ & Poder predictivo \textbf{débil}. \\
+            $0.10 \text{ -- } 0.30$ & Poder predictivo \textbf{medio} (muy útil en combinación). \\
+            $0.30 \text{ -- } 0.50$ & Poder predictivo \textbf{fuerte}. \\
+            $> 0.50$ & \textbf{Sospechoso} (verificar posible \textit{Target Leakage}). \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Ejemplo Numérico Paso a Paso (Tipo Examen Parcial)}
+    Suponga una muestra de $N = 1{,}000$ créditos ($N_0 = 800$ buenos, $N_1 = 200$ malos) agrupada en 3 tramos de ingreso mensual:
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.22}
+        \footnotesize
+        \begin{tabular}{@{}lcccccc@{}}
+            \toprule
+            \textbf{Tramo de Ingreso} & \textbf{Buenos ($N_{b,0}$)} & \textbf{Malos ($N_{b,1}$)} & \textbf{\%Buenos} & \textbf{\%Malos} & \textbf{WoE} & \textbf{Aporte al IV} \\
+            \midrule
+            Bajo ($< \text{S/ } 2{,}000$) & 160 & 100 & $0.20$ & $0.50$ & $\ln(0.20/0.50) = \mathbf{-0.916}$ & $(-0.30)(-0.916) = 0.275$ \\
+            Medio ($\text{S/ } 2{,}000\text{--}5{,}000$) & 400 & 80 & $0.50$ & $0.40$ & $\ln(0.50/0.40) = \mathbf{+0.223}$ & $(+0.10)(+0.223) = 0.022$ \\
+            Alto ($> \text{S/ } 5{,}000$) & 240 & 20 & $0.30$ & $0.10$ & $\ln(0.30/0.10) = \mathbf{+1.099}$ & $(+0.20)(+1.099) = 0.220$ \\
+            \midrule
+            \textbf{Total} & \textbf{800} & \textbf{200} & \textbf{1.00} & \textbf{1.00} & — & $\mathbf{\text{IV} = 0.517}$ \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{4pt}
+    \small\textbf{Lectura:} El WoE crece monótonamente con el ingreso (de $-0.916$ a $+1.099$: a mayor ingreso, menor riesgo). El IV $= 0.517$ indica altísimo poder discriminante (en datos reales, $> 0.50$ ameritaría verificar que no exista fuga de datos).
+\end{frame}
+
+\begin{frame}{Resumen y Actividad de Laboratorio}
+    \textbf{Ideas clave de hoy:}
+    \begin{enumerate}
+        \item No borres \textit{outliers} genuinos: usa Winsorización (en \textit{Train}), $\log(1+x)$, \texttt{RobustScaler} o \textit{binning}.
+        \item \textit{Isolation Forest} detecta anomalías multivariadas sin asumir normalidad.
+        \item \textbf{WoE e IV} son el estándar en banca: manejan \textit{outliers} y nulos de golpe, linealizan la regresión logística y permiten filtrar variables.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Laboratorio de hoy (\texttt{lab\_03\_outliers\_woe\_iv.ipynb})}
+        \begin{itemize}
+            \item Detectar \textit{outliers} con IQR, MAD e \texttt{IsolationForest}.
+            \item Aplicar Winsorización y \texttt{RobustScaler} sin \textit{data leakage}.
+            \item Calcular tablas de **WoE e IV** manualmente en \texttt{pandas} y automáticamente con \texttt{optbinning}.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\end{document}
