@@ -39,8 +39,8 @@
 
 \begin{frame}{Objetivos de la Sesión}
     \begin{enumerate}
-        \item Identificar los tres mecanismos estadísticos de ausencia de datos (\textbf{MCAR, MAR y MNAR}) en encuestas y registros bancarios.
-        \item Comparar estrategias de imputación univariada y multivariada (\textbf{KNN}, \textbf{MICE / \texttt{IterativeImputer}}) y el uso de indicadores de ausencia.
+        \item Comprender a fondo los tres mecanismos estadísticos de ausencia de datos (\textbf{MCAR, MAR y MNAR}) en encuestas y registros bancarios.
+        \item Dominar las estrategias de imputación univariada y multivariada (\textbf{KNN}, \textbf{MICE / \texttt{IterativeImputer}}) y el uso de indicadores de ausencia.
         \item Implementar transformaciones limpias con \texttt{ColumnTransformer} y \texttt{Pipeline} sin cometer \textbf{\textit{data leakage}}.
     \end{enumerate}
     \vspace{6pt}
@@ -49,73 +49,117 @@
     \end{block}
 \end{frame}
 
-\begin{frame}{¿Por qué el Tratamiento de Nulos es Crítico en Economía?}
-    En bases reales (ENAHO, centrales de riesgo, registros de créditos) los datos faltantes \textbf{no son un accidente menor}:
+\begin{frame}{¿Por qué el Tratamiento de Nulos es Crítico en Economía y Banca?}
+    En bases reales (ENAHO, centrales de riesgo, registros de créditos) los valores faltantes no son un detalle menor:
     \begin{itemize}
-        \item Los modelos lineales, SVM y PCA en \texttt{scikit-learn} fallan ante valores \texttt{NaN}.
-        \item Eliminar filas (\texttt{dropna()}) puede destruir el 40\%--60\% de la muestra y generar \textbf{sesgo de selección}.
-        \item En finanzas y banca, \textbf{el hecho mismo de que falte un dato puede contener señal predictiva} (ej. cliente sin historial crediticio o que omite declarar ingresos).
+        \setlength{\itemsep}{4pt}
+        \item \textbf{Restricción algorítmica:} modelos como regresión lineal/logística, SVM y PCA en \texttt{scikit-learn} fallan si reciben valores \texttt{NaN}.
+        \item \textbf{Sesgo de selección:} eliminar filas (\texttt{dropna()}) puede descartar el 40\%--60\% de la muestra y distorsionar la población real.
+        \item \textbf{Exigencia regulatoria (SBS / Banca):} en entidades financieras supervisadas \textbf{no está permitido descartar registros con nulos arbitrariamente}; el modelo debe poder evaluar al 100\% de solicitantes y todo tratamiento de faltantes debe ser auditable y no alterar la tasa real de morosidad.
+        \item \textbf{Señal predictiva:} en finanzas, el hecho mismo de que falte un dato (ej. sin historial crediticio o ingreso no declarado) suele correlacionarse con el riesgo.
     \end{itemize}
 \end{frame}
 
-\begin{frame}{Taxonomía de Rubin: MCAR, MAR y MNAR}
-    Sea $M$ la matriz indicadora de valores faltantes ($M_{ij}=1$ si falta $X_{ij}$):
+\begin{frame}{Taxonomía de Rubin (1/2): Notación, MCAR y MAR}
+    Dividimos los datos en valores observados ($X_{\text{obs}}$) y faltantes ($X_{\text{mis}}$). Sea $M$ la matriz indicadora donde $M_{ij}=1$ si falta $X_{ij}$ (y $0$ si se observa). Analizamos de qué depende $P(M \mid X_{\text{obs}}, X_{\text{mis}})$:
+    \vspace{4pt}
+    \begin{block}{1. MCAR (\textit{Missing Completely At Random} -- Completamente al azar)}
+        $P(M \mid X_{\text{obs}}, X_{\text{mis}}) = P(M)$. La ausencia es puro azar (como lanzar una moneda): no depende ni de lo observado ni del valor faltante.\\
+        \small\textit{Ejemplo:} caída del servidor del banco por 15 minutos que borró un campo al azar. \textbf{Efecto:} borrar filas reduce $n$, pero \textbf{no genera sesgo}.
+    \end{block}
+    \vspace{4pt}
+    \begin{block}{2. MAR (\textit{Missing At Random} -- Al azar, dado lo observado)}
+        $P(M \mid X_{\text{obs}}, X_{\text{mis}}) = P(M \mid X_{\text{obs}})$. La ausencia \textbf{sí depende de otras variables observadas}, pero no del valor faltante en sí.\\
+        \small\textit{Ejemplo:} clientes jóvenes ($<25$ años) omiten reportar patrimonio más seguido, pero su edad \textbf{sí está registrada}. \textbf{Efecto:} borrar filas sesga la muestra; aquí brillan \textbf{KNN y MICE}.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Taxonomía de Rubin (2/2): MNAR y Guía de Decisión}
+    \begin{alertblock}{3. MNAR (\textit{Missing Not At Random} -- No al azar)}
+        $P(M \mid X_{\text{obs}}, X_{\text{mis}})$ \textbf{depende del propio valor que falta ($X_{\text{mis}}$)}, incluso controlando por todo lo observado.\\
+        \small\textit{Ejemplo económico (ENAHO / Banca):} personas con ingresos muy altos (por temor a impuestos) o trabajadores informales (sin boleta) omiten declarar su ingreso \textit{precisamente por su nivel o naturaleza de ingreso}.
+    \end{alertblock}
+    \vspace{6pt}
     \begin{table}
         \centering
-        \renewcommand{\arraystretch}{1.28}
+        \renewcommand{\arraystretch}{1.22}
         \small
-        \begin{tabular}{@{}p{2.2cm}p{4.8cm}p{6.0cm}@{}}
+        \begin{tabular}{@{}p{2.0cm}p{5.0cm}p{5.8cm}@{}}
             \toprule
-            \textbf{Mecanismo} & \textbf{Definición probabilística} & \textbf{Ejemplo económico / bancario} \\
+            \textbf{Mecanismo} & \textbf{¿Qué ocurre si haces \texttt{dropna()}?} & \textbf{Estrategia recomendada en ML} \\
             \midrule
-            \textbf{MCAR} & $P(M \mid X_{\text{obs}}, X_{\text{mis}}) = P(M)$ & Error aleatorio de digitación o caída puntual del servidor. \\
-            \textbf{MAR} & $P(M \mid X_{\text{obs}}, X_{\text{mis}}) = P(M \mid X_{\text{obs}})$ & Clientes jóvenes reportan menos patrimonio, pero la edad sí se observa. \\
-            \textbf{MNAR} & Depende del propio valor faltante $X_{\text{mis}}$ & Hogares de ingresos muy altos (o muy informales) omiten declarar su ingreso. \\
+            \textbf{MCAR} & Pierdes muestra, pero sin sesgo. & Imputación simple (mediana/moda) suele bastar. \\
+            \textbf{MAR} & \textbf{Sesgo de selección} severo. & Imputación multivariada (\textbf{KNN} o \textbf{MICE}). \\
+            \textbf{MNAR} & \textbf{Sesgo severo} y pérdida de señal. & Imputación + \textbf{indicador de ausencia} (\texttt{add\_indicator=True}). \\
             \bottomrule
         \end{tabular}
     \end{table}
 \end{frame}
 
-\begin{frame}{Estrategias de Imputación Univariada}
+\begin{frame}{Estrategias de Imputación Univariada (\texttt{SimpleImputer})}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \textbf{Variables numéricas:}
             \begin{itemize}
                 \item \textbf{Media:} sensible a \textit{outliers} (mala idea para ingresos o saldos).
-                \item \textbf{Mediana:} robusta a colas pesadas; excelente \textit{baseline}.
-                \item \textbf{Valor constante:} útil si representa ``no aplica'' (ej. 0 tarjetas).
+                \item \textbf{Mediana (\texttt{strategy="median"}):} robusta a colas pesadas; excelente punto de partida (\textit{baseline}).
+                \item \textbf{Valor constante:} útil si el nulo significa ``no aplica'' (ej. 0 tarjetas).
             \end{itemize}
         \end{column}
         \begin{column}{0.48\textwidth}
             \textbf{Variables categóricas:}
             \begin{itemize}
-                \item \textbf{Moda} (categoría más frecuente).
-                \item \textbf{Categoría explícita} \texttt{"Desconocido"} o \texttt{"Sin\_Registro"}: preserva señal si es MAR/MNAR.
+                \item \textbf{Moda (\texttt{strategy="most\_frequent"}):} categoría más común.
+                \item \textbf{Categoría explícita} \texttt{"Desconocido"} o \texttt{"Sin\_Registro"}: preserva la señal si la ausencia es MAR/MNAR.
             \end{itemize}
         \end{column}
     \end{columns}
     \vspace{8pt}
-    \begin{alertblock}{Limitación}
-        La imputación univariada reduce artificialmente la varianza de la variable y atenúa sus correlaciones con el resto de covariables.
+    \begin{alertblock}{Limitación principal}
+        La imputación univariada ignora el resto de covariables (asigna el mismo ingreso mediano a un estudiante de 20 años y a un gerente de 55), reduce artificialmente la varianza y atenúa las correlaciones.
     \end{alertblock}
 \end{frame}
 
-\begin{frame}{Imputación Multivariada: KNN y MICE}
-    Cuando el mecanismo es \textbf{MAR}, podemos predecir el valor faltante usando el resto de covariables observadas:
-    \begin{itemize}
-        \item \textbf{KNN Imputer:} busca los $k$ vecinos más cercanos en las variables observadas y promedia sus valores.
+\begin{frame}{Imputación Multivariada (1/2): \texttt{KNNImputer} e Indicador de Ausencia}
+    Cuando sospechamos \textbf{MAR}, aprovechamos las demás variables observadas para estimar el valor faltante:
+    \vspace{4pt}
+    \begin{block}{\texttt{KNNImputer} ($k$ Vecinos Más Cercanos)}
         \begin{itemize}
-            \item Requiere \textbf{escalar} previamente las variables. Costoso si $n$ es muy grande.
+            \item Para una observación con un dato faltante, busca los $k$ clientes más parecidos según la distancia euclidiana en las demás columnas observadas y promedia sus valores.
+            \item \textbf{Requisito clave:} siempre \textbf{escalar} las variables antes (si no, una variable en miles de soles domina la distancia frente a una en años).
+            \item \textbf{Desventaja:} es lento en bases grandes ($O(n^2)$) y pierde precisión con muchas columnas.
         \end{itemize}
-        \item \textbf{MICE (\texttt{IterativeImputer}):} modela cada variable con nulos en función de las demás mediante iteraciones sucesivas (regresión Ridge, árboles, etc.).
-        \begin{itemize}
-            \item Preserva mejor las correlaciones multivariadas entre variables económicas.
-        \end{itemize}
-    \end{itemize}
-    \vspace{6pt}
-    \begin{block}{Indicador de Ausencia (\texttt{add\_indicator=True})}
-        Añadir una columna binaria $I(X_j \text{ es nulo})$ permite al modelo aprovechar información de ausencia bajo \textbf{MNAR} (ej. falta de historial en centrales de riesgo).
     \end{block}
+    \vspace{4pt}
+    \begin{block}{Indicador de Ausencia (\texttt{add\_indicator=True})}
+        Crea una variable \textit{dummy} adicional $I(X_j \text{ es nulo}) \in \{0, 1\}$. Permite que el modelo capture señal predictiva bajo \textbf{MNAR} (ej. diferencia de riesgo entre declarar y no declarar ingresos).
+    \end{block}
+\end{frame}
+
+\begin{frame}{Imputación Multivariada (2/2): MICE (\texttt{IterativeImputer})}
+    \textbf{MICE} (\textit{Multivariate Imputation by Chained Equations}) imputa usando \textbf{regresiones en cadena}:
+    \begin{enumerate}
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Inicialización:} rellena temporalmente los nulos con un valor simple (ej. mediana) para arrancar.
+        \item \textbf{Ciclo de regresiones:} toma la 1.\textsuperscript{a} columna con nulos (ej. \texttt{ingreso}) como $Y$, estima una regresión (por defecto \texttt{BayesianRidge}) usando las demás columnas como $X$, y predice sus valores faltantes.
+        \item \textbf{Encadenamiento:} pasa a la siguiente columna con nulos (ej. \texttt{ratio\_deuda}) usando ya el \texttt{ingreso} actualizado.
+        \item \textbf{Iteración:} repite el ciclo varias rondas (\texttt{max\_iter=10}) hasta converger.
+    \end{enumerate}
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.15}
+        \footnotesize
+        \begin{tabular}{@{}p{2.8cm}p{3.4cm}p{3.2cm}p{3.4cm}@{}}
+            \toprule
+            \textbf{Método} & \textbf{¿Usa otras variables?} & \textbf{Velocidad} & \textbf{Mejor caso de uso} \\
+            \midrule
+            \texttt{SimpleImputer} & No & Muy rápido & \textit{Baseline} rápido / MCAR \\
+            \texttt{KNNImputer} & Sí (por distancia) & Lento en $n$ grande & Tablas pequeñas/medianas \\
+            \textbf{MICE (\texttt{Iterative})} & Sí (por regresiones) & Rápido / escalable & Datos económicos correlacionados \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
 \end{frame}
 
 \begin{frame}{El Pecado Capital: \textit{Data Leakage} al Imputar}
