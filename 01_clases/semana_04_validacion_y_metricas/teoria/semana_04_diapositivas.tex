@@ -1,0 +1,221 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{90, 105, 125}
+\definecolor{softbg}{RGB}{246, 247, 250}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=unmsmred, fg=white}
+\setbeamercolor{palette secondary}{bg=navy, fg=white}
+\setbeamercolor{palette tertiary}{bg=navy, fg=white}
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{block title}{bg=navy, fg=white}
+\setbeamercolor{block body}{bg=softbg, fg=black}
+\setbeamercolor{block title alerted}{bg=unmsmred, fg=white}
+\setbeamercolor{block body alerted}{bg=softbg, fg=black}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Semana 4: Métricas y Validación]{Semana 4: Métricas de Evaluación, Validación Cruzada\\y Punto de Corte Óptimo ($\tau^*$)}
+\subtitle{Machine Learning para Economistas -- VII Ciclo}
+\author[M. Aguirre]{Mauricio Aguirre Stornaiuolo}
+\institute[FCE -- UNMSM]{Facultad de Ciencias Económicas\\Universidad Nacional Mayor de San Marcos}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Objetivos de la Sesión}
+    \begin{enumerate}
+        \item Seleccionar la métrica adecuada para modelos supervisados (\textbf{regresión} y \textbf{clasificación bancaria}) y conocer las métricas base de modelos \textbf{no supervisados}.
+        \item Aplicar esquemas de \textbf{Validación Cruzada} (\textit{K-Fold}, \textit{Stratified K-Fold}, \textit{Group K-Fold}) para evitar \textit{overfitting} y fuga de datos.
+        \item Derivar y aplicar el \textbf{punto de corte óptimo $\tau^*$} bajo costos económicos asimétricos.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Lecturas de referencia}
+        James et al. (2023), \textit{ISLP}, Cap. 5; Géron (2022), Cap. 3; Siddiqi (2017), Cap. 10.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Métricas de Modelos Supervisados: Regresión}
+    \small
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabular}{@{}p{2.3cm}p{4.6cm}p{5.8cm}@{}}
+            \toprule
+            \textbf{Métrica} & \textbf{Fórmula} & \textbf{Interpretación económica} \\
+            \midrule
+            \textbf{RMSE} & $\displaystyle \sqrt{\frac{1}{n}\sum_{i=1}^n (y_i - \hat{y}_i)^2}$ & En las mismas unidades que $Y$; penaliza fuertemente errores grandes (\textit{outliers}). \\
+            \textbf{MAE} & $\displaystyle \frac{1}{n}\sum_{i=1}^n |y_i - \hat{y}_i|$ & Error promedio absoluto; más robusto a valores extremos (asociado a la mediana). \\
+            \textbf{MAPE} & $\displaystyle \frac{100\%}{n}\sum_{i=1}^n \left|\frac{y_i - \hat{y}_i}{y_i}\right|$ & Error porcentual relativo (útil en ventas/precios; falla si $y_i = 0$). \\
+            \textbf{$R^2$ \textit{out-of-sample}} & $\displaystyle 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y}_{\text{test}})^2}$ & Fracción de varianza explicada en Test. \textbf{Puede ser negativo} si predices peor que la media $\bar{y}$. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Métricas de Clasificación (1/2): Matriz de Confusión}
+    Suponga $Y = 1$ (cliente \textbf{moroso}) y $Y = 0$ (cliente \textbf{buen pagador}). Si el modelo rechaza el crédito cuando $\hat{p}(x) \ge \tau$ ($\hat{Y} = 1$):
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.35}
+        \small
+        \begin{tabular}{@{}l|cc@{}}
+            \toprule
+             & \textbf{Predicho Bueno ($\hat{Y}=0$, Aprobar)} & \textbf{Predicho Malo ($\hat{Y}=1$, Rechazar)} \\
+            \midrule
+            \textbf{Real Bueno ($Y=0$)} & \textbf{VN} (Aprobación correcta) & \textbf{FP} (Error Tipo I: costo de oportunidad) \\
+            \textbf{Real Malo ($Y=1$)} & \textbf{FN} (Error Tipo II: pérdida de capital) & \textbf{VP} (Rechazo correcto) \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{4pt}
+    \small
+    \[
+        \text{Precision} = \frac{\text{VP}}{\text{VP} + \text{FP}}, \qquad
+        \text{Recall (Sensibilidad)} = \frac{\text{VP}}{\text{VP} + \text{FN}}, \qquad
+        F_1 = 2 \cdot \frac{\text{Precision}\cdot\text{Recall}}{\text{Precision}+\text{Recall}}.
+    \]
+    \footnotesize\textbf{Trampa del \textit{Accuracy}:} si solo el 5\% cae en mora, un modelo inútil que aprueba a todos logra 95\% de \textit{Accuracy} pero 0\% de \textit{Recall}.
+\end{frame}
+
+\begin{frame}{Métricas de Clasificación (2/2): Estándares en Banca y Finanzas}
+    Para evaluar probabilidades $\hat{p}(x)$ sin depender de un único umbral $\tau$:
+    \begin{itemize}
+        \setlength{\itemsep}{4pt}
+        \item \textbf{ROC-AUC:} área bajo la curva TPR vs. FPR. Equivale a la probabilidad de que el modelo asigne un puntaje de riesgo mayor a un moroso elegido al azar que a un buen pagador ($0.5$ = azar, $1.0$ = perfecto).
+        \item \textbf{Índice de Gini (estándar en banca):}
+        \[
+            \text{Gini} = 2 \cdot \text{ROC-AUC} - 1 \in [0, 1].
+        \]
+        \item \textbf{Estadístico KS discriminante:} máxima separación vertical entre la distribución acumulada de malos y buenos a lo largo del puntaje:
+        \[
+            \text{KS} = \max_{t} \big|\, F_{\text{malos}}(t) - F_{\text{buenos}}(t) \,\big| \in [0, 1].
+        \]
+        \item \textbf{PR-AUC (Precision--Recall AUC):} preferida cuando la clase positiva es muy rara (ej. fraude del 0.5\%--2\%), donde ROC-AUC puede verse engañosamente alta.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Métricas de Modelos No Supervisados (Panorama)}
+    En aprendizaje no supervisado \textbf{no tenemos una etiqueta real $Y$}, por lo que evaluamos cohesión interna, separación entre grupos o información retenida (lo retomaremos en la Semana 13):
+    \vspace{4pt}
+    \small
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabular}{@{}p{3.2cm}p{4.3cm}p{5.2cm}@{}}
+            \toprule
+            \textbf{Métrica} & \textbf{Modelo típico} & \textbf{Interpretación práctica} \\
+            \midrule
+            \textbf{Inercia (WCSS)} & K-Means (método del codo) & Suma de distancias cuadráticas al centroide; busca el ``codo'' donde deja de caer rápido. \\
+            \textbf{Coeficiente de Silueta} & K-Means, Jerárquico, DBSCAN & Rango $[-1, 1]$: compara cercanía al propio clúster vs. el clúster vecino (más cerca de $1$ = mejor). \\
+            \textbf{Davies--Bouldin} & Clustering en general & Razón de dispersión interna sobre separación entre clústeres (\textbf{menor es mejor}). \\
+            \textbf{Varianza Explicada} & PCA & Porcentaje de varianza total retenido por los primeros $k$ componentes principales. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Validación Cruzada: Cómo Evitar el \textit{Overfitting}}
+    Evaluar con una sola partición \textit{Train/Test} depende de la suerte del corte y, si ajustas hiperparámetros viendo \textit{Test}, terminas \textbf{sobreajustando al conjunto de prueba}.
+    \begin{center}
+        \includegraphics[width=0.82\textwidth]{fig_kfold.pdf}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Tipos de Validación Cruzada: ¿Cuándo Usar Cada Uno?}
+    \small
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.32}
+        \begin{tabular}{@{}p{3.0cm}p{4.6cm}p{5.2cm}@{}}
+            \toprule
+            \textbf{Esquema} & \textbf{¿Cómo divide los datos?} & \textbf{¿Cuándo usarlo en Economía/Banca?} \\
+            \midrule
+            \textbf{\texttt{KFold}} & Divide en $K$ bloques aleatorios (típicamente $K=5$ o $10$). & Problemas de \textbf{regresión} con observaciones independientes. \\
+            \textbf{\texttt{StratifiedKFold}} & Preserva exactamente la misma proporción de $Y=1$ en cada \textit{fold}. & \textbf{Clasificación} (especialmente con clases desbalanceadas como mora o fraude). \\
+            \textbf{\texttt{GroupKFold}} & Mantiene juntas todas las filas de un mismo grupo (en Train \textbf{o} en Val, nunca en ambos). & Cuando un mismo \textbf{cliente tiene varios créditos} o varios miembros viven en el mismo \textbf{hogar (ENAHO)}. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{4pt}
+    \begin{block}{Regla de oro}
+        Todo preprocesamiento (imputación, escalamiento, WoE/IV) debe ir dentro de un \texttt{Pipeline} para que se ajuste solo en los $K-1$ \textit{folds} de entrenamiento.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Punto de Corte Óptimo ($\tau^*$) bajo Costos Asimétricos}
+    Un modelo entrega una probabilidad calibrada $p = \hat{p}(x) = \mathbb{P}(Y=1 \mid X=x)$. ¿Por qué usar el umbral por defecto $\tau = 0.50$ suele ser un error económico?
+    \vspace{4pt}
+    \begin{itemize}
+        \item Sea $c_{\text{FN}}$ el costo de un \textbf{Falso Negativo} (aprobar a un moroso: pérdida de capital).
+        \item Sea $c_{\text{FP}}$ el costo de un \textbf{Falso Positivo} (rechazar a un buen cliente: margen perdido).
+    \end{itemize}
+    \vspace{4pt}
+    Comparamos la \textbf{pérdida esperada} de ambas decisiones para el solicitante $x$:
+    \[
+        \mathbb{E}[\text{Pérdida} \mid \text{Rechazar}] = (1 - p)\,c_{\text{FP}}, \qquad
+        \mathbb{E}[\text{Pérdida} \mid \text{Aprobar}] = p\,c_{\text{FN}}.
+    \]
+    \begin{block}{Regla de decisión óptima (Teoría de la Decisión / Regla de Bayes)}
+        Conviene \textbf{rechazar} el crédito ($\hat{Y}=1$) si y solo si $(1 - p)\,c_{\text{FP}} \le p\,c_{\text{FN}}$, lo que equivale a:
+        \[
+            p \;\ge\; \tau^* = \frac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}}.
+        \]
+    \end{block}
+\end{frame}
+
+\begin{frame}{Ejemplo Numérico Resuelto: Elección del Umbral Óptimo}
+    Un banco estima que aprobar a un moroso genera una pérdida esperada de capital $c_{\text{FN}} = \text{S/ } 8{,}000$, mientras que rechazar a un buen pagador cuesta $c_{\text{FP}} = \text{S/ } 2{,}000$ en margen financiero perdido.
+    \vspace{4pt}
+    \begin{enumerate}
+        \setlength{\itemsep}{4pt}
+        \item \textbf{Cálculo del umbral óptimo $\tau^*$:}
+        \[
+            \tau^* = \frac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}} = \frac{2{,}000}{2{,}000 + 8{,}000} = \mathbf{0.20} \; (20\%).
+        \]
+        \item \textbf{Evaluación de un solicitante con probabilidad de mora $\hat{p} = 0.30$:}
+        \begin{itemize}
+            \item Si usamos $\tau = 0.50$ (por defecto) $\Rightarrow$ \textbf{aprobamos}: pérdida esperada $= 0.30 \times 8{,}000 = \mathbf{\text{S/ } 2{,}400}$.
+            \item Si usamos $\tau^* = 0.20$ (óptimo) $\Rightarrow$ \textbf{rechazamos}: pérdida esperada $= (1 - 0.30) \times 2{,}000 = \mathbf{\text{S/ } 1{,}400}$.
+        \end{itemize}
+    \end{enumerate}
+    \vspace{4pt}
+    \begin{alertblock}{Conclusión económica}
+        Usar el umbral óptimo $\tau^* = 0.20$ ahorra \textbf{S/ 1,000 en pérdida esperada} por cada cliente de ese perfil frente al umbral ingenuo $\tau = 0.50$.
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Resumen y Actividad de Laboratorio}
+    \textbf{Ideas clave de hoy:}
+    \begin{enumerate}
+        \item Nunca evalúes clasificación desbalanceada solo con \textit{Accuracy}: usa \textbf{ROC-AUC, Gini, KS y PR-AUC}.
+        \item Usa \textbf{\texttt{StratifiedKFold}} en clasificación y \textbf{\texttt{GroupKFold}} cuando haya observaciones repetidas por cliente u hogar.
+        \item El umbral $\tau^* = \frac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}}$ traduce probabilidades estadísticas en decisiones rentables.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Laboratorio de hoy (\texttt{lab\_04\_validacion\_y\_metricas.ipynb})}
+        \begin{itemize}
+            \item Graficar curvas **ROC**, **PR** y **KS** en una cartera de crédito.
+            \item Explorar un **dashboard interactivo** de costos asimétricos ($c_{\text{FN}}, c_{\text{FP}}$) y umbral óptimo $\tau^*$.
+            \item Aplicar \texttt{GroupKFold} para evitar fuga de información entre múltiples créditos de un mismo cliente.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\end{document}
