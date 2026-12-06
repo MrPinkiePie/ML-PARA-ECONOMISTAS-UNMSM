@@ -41,8 +41,8 @@
 \begin{frame}{Objetivos de la Sesión}
     \begin{enumerate}
         \item Distinguir con rigor el paradigma de la \textbf{econometría clásica} ($\hat{\beta}$) frente al \textbf{Machine Learning} ($\hat{y}$).
-        \item Comprender y derivar la \textbf{descomposición Sesgo--Varianza} y el fenómeno de sobreajuste (\textit{overfitting}).
-        \item Adoptar desde el día 1 un flujo de trabajo reproducible en ciencia de datos: \textbf{Git/GitHub}, estructura de carpetas y \texttt{Pipelines} en \texttt{scikit-learn}.
+        \item Derivar paso a paso la \textbf{descomposición Sesgo--Varianza} y analizar el fenómeno de sobreajuste (\textit{overfitting}).
+        \item Adoptar desde el día 1 un flujo reproducible en ciencia de datos: \textbf{Git/GitHub}, entornos virtuales (\texttt{requirements.txt}) y \texttt{Pipelines} en \texttt{scikit-learn}.
     \end{enumerate}
     \vspace{8pt}
     \begin{block}{Lectura de referencia}
@@ -53,7 +53,7 @@
 \begin{frame}{Dos Preguntas, Dos Paradigmas: $\hat{\beta}$ vs. $\hat{y}$}
     \begin{table}
         \centering
-        \renewcommand{\arraystretch}{1.3}
+        \renewcommand{\arraystretch}{1.28}
         \small
         \begin{tabular}{@{}p{3.4cm}p{4.8cm}p{4.8cm}@{}}
             \toprule
@@ -90,39 +90,61 @@
     \end{block}
 \end{frame}
 
-\begin{frame}{Descomposición Sesgo--Varianza}
-    Para una nueva observación $(x_0, Y_0)$ independiente de la muestra de entrenamiento $\mathcal{D}$:
-    \[
+\begin{frame}{Derivación de la Descomposición Sesgo--Varianza}
+    Sea $(x_0, Y_0)$ una observación nueva con $Y_0 = f(x_0) + \varepsilon_0$, independiente de $\mathcal{D}$ (y por tanto de $\hat{f}(x_0)$), y denotemos $\bar{f} \equiv \mathbb{E}[\hat{f}(x_0)]$.
+    \small
+    \begin{align*}
         \mathbb{E}\!\left[\big(Y_0 - \hat{f}(x_0)\big)^2\right]
-        = \underbrace{\sigma_\varepsilon^2}_{\text{Error irreducible}}
-        + \underbrace{\Big(\mathbb{E}[\hat{f}(x_0)] - f(x_0)\Big)^2}_{\text{Sesgo}^2}
-        + \underbrace{\text{Var}\!\left(\hat{f}(x_0)\right)}_{\text{Varianza}}.
-    \]
-    \vspace{4pt}
-    \begin{itemize}
-        \item \textbf{Sesgo:} error sistemático por usar un modelo demasiado simple para aproximar $f(X)$ (\textit{underfitting}).
-        \item \textbf{Varianza:} sensibilidad de $\hat{f}$ ante cambios en la muestra de entrenamiento (\textit{overfitting}).
-        \item \textbf{Trade-off:} aumentar la flexibilidad del modelo reduce el sesgo pero dispara la varianza.
-    \end{itemize}
+        &= \mathbb{E}\!\left[\big(f(x_0) - \hat{f}(x_0) + \varepsilon_0\big)^2\right] \\
+        &= \mathbb{E}\!\left[\big(f(x_0) - \hat{f}(x_0)\big)^2\right]
+           + 2\,\mathbb{E}\!\left[f(x_0) - \hat{f}(x_0)\right]\underbrace{\mathbb{E}[\varepsilon_0]}_{=\,0}
+           + \underbrace{\mathbb{E}[\varepsilon_0^2]}_{=\,\sigma_\varepsilon^2} \\
+        &= \sigma_\varepsilon^2 + \mathbb{E}\!\left[\big(f(x_0) - \bar{f} + \bar{f} - \hat{f}(x_0)\big)^2\right] \\
+        &= \sigma_\varepsilon^2 + \big(f(x_0) - \bar{f}\big)^2
+           + 2\big(f(x_0) - \bar{f}\big)\underbrace{\mathbb{E}\!\left[\bar{f} - \hat{f}(x_0)\right]}_{=\,0}
+           + \mathbb{E}\!\left[\big(\hat{f}(x_0) - \bar{f}\big)^2\right] \\
+        &= \underbrace{\sigma_\varepsilon^2}_{\text{Error irreducible}}
+           + \underbrace{\Big(\mathbb{E}[\hat{f}(x_0)] - f(x_0)\Big)^2}_{\text{Sesgo}^2}
+           + \underbrace{\text{Var}\!\left(\hat{f}(x_0)\right)}_{\text{Varianza}}.
+    \end{align*}
 \end{frame}
 
-\begin{frame}{¿Por qué salimos de Gauss--Markov?}
+\begin{frame}{Interpretación del Trade-off Sesgo--Varianza}
+    \[
+        \text{MSE}(x_0) = \sigma_\varepsilon^2 + \text{Sesgo}^2\!\left(\hat{f}(x_0)\right) + \text{Var}\!\left(\hat{f}(x_0)\right)
+    \]
+    \begin{itemize}
+        \item \textbf{Error irreducible ($\sigma_\varepsilon^2$):} límite inferior impuesto por la aleatoriedad no observable; ningún modelo puede eliminarlo.
+        \item \textbf{Sesgo al cuadrado:} error sistemático al aproximar una realidad compleja con un modelo demasiado rígido (\textit{underfitting}).
+        \item \textbf{Varianza:} cuánto fluctúa $\hat{f}(x_0)$ si entrenamos el modelo en otra muestra de datos (\textit{overfitting}).
+    \end{itemize}
+    \vspace{4pt}
+    \begin{block}{El dilema (Trade-off)}
+        Al aumentar la complejidad del modelo (ej. grado polinómico o profundidad de un árbol), el \textbf{sesgo disminuye} pero la \textbf{varianza crece}. El modelo óptimo equilibra ambos términos para minimizar el $MSE$ fuera de muestra.
+    \end{block}
+\end{frame}
+
+\begin{frame}{¿Por qué ML Requiere Menos Supuestos que la Econometría Clásica?}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
-            \begin{block}{Enfoque Gauss--Markov (MCO)}
+            \begin{block}{Econometría Clásica (MCO / Gauss--Markov)}
+                Para que $\hat{\beta}$ sea MELI y sus pruebas $t$ y $F$ sean válidas en muestras finitas, exigimos supuestos fuertes:
                 \begin{itemize}
-                    \item Exige $\text{Sesgo}(\hat{\beta}) = 0$.
-                    \item Cuando $p$ es grande respecto a $n$ o hay colinealidad, $\text{Var}(\hat{\beta}) = \sigma^2(X'X)^{-1}$ explota.
-                    \item Excelente ajuste en entrenamiento ($R^2 \to 1$), pésima predicción en nuevos clientes.
+                    \item Linealidad en los parámetros y forma funcional correcta.
+                    \item Exogeneidad estricta: $\mathbb{E}[\varepsilon \mid X] = 0$.
+                    \item Homocedasticidad y no autocorrelación.
+                    \item Ausencia de multicolinealidad perfecta/severa.
+                    \item \textbf{Normalidad de los errores} ($\varepsilon \sim \mathcal{N}(0, \sigma^2 I)$) para inferencia exacta.
                 \end{itemize}
             \end{block}
         \end{column}
         \begin{column}{0.48\textwidth}
             \begin{alertblock}{Enfoque Machine Learning}
                 \begin{itemize}
-                    \item Acepta introducir un \textbf{sesgo controlado}.
-                    \item A cambio logra una \textbf{reducción drástica de la varianza}.
-                    \item Resultado: menor $MSE$ fuera de muestra ($\hat{y}$ más preciso).
+                    \item \textbf{No requiere normalidad} de residuos, homocedasticidad ni linealidad previa.
+                    \item Tolera multicolinealidad fuerte (via regularización o árboles) y relaciones no lineales complejas.
+                    \item Acepta introducir un \textbf{sesgo controlado} si reduce drásticamente la varianza.
+                    \item \textbf{Supuesto clave que SÍ necesita:} que los datos de entrenamiento y los datos futuros provengan de una distribución similar (si cambia $\Rightarrow$ \textit{Data Drift}).
                 \end{itemize}
             \end{alertblock}
         \end{column}
@@ -131,8 +153,8 @@
 
 \begin{frame}{Subajuste vs. Sobreajuste en la Práctica}
     \begin{itemize}
-        \item \textbf{Subajuste (\textit{Underfitting}):} error alto en entrenamiento \textbf{y} error alto en validación. El modelo no captura relaciones no lineales relevantes.
-        \item \textbf{Sobreajuste (\textit{Overfitting}):} error muy bajo en entrenamiento, pero error alto en validación. El modelo memorizó el ruido $\varepsilon$ de la muestra.
+        \item \textbf{Subajuste (\textit{Underfitting}):} error alto en entrenamiento \textbf{y} error alto en validación. El modelo es demasiado simple.
+        \item \textbf{Sobreajuste (\textit{Overfitting}):} error muy bajo en entrenamiento, pero error alto en validación. El modelo memorizó el ruido $\varepsilon$.
         \item \textbf{Regla de oro:} \textit{nunca} juzgues un modelo por su desempeño dentro de la muestra de entrenamiento.
     \end{itemize}
     \vspace{6pt}
@@ -146,16 +168,41 @@
 \end{frame}
 
 \begin{frame}{Ingeniería de Software Básica para Economistas: Git}
-    ¿Por qué aprender \textbf{Git} en un curso de Economía?
-    \begin{itemize}
-        \item Evita archivos tipo \texttt{modelo\_final\_v3\_definitivo\_ahora\_si.ipynb}.
-        \item Garantiza \textbf{trazabilidad y reproducibilidad} (exigencia regulatoria en banca y ciencia abierta en economía).
-        \item Permite trabajar en equipo sin pisar el código de tus compañeros.
-    \end{itemize}
+    Git permite llevar un historial auditable del proyecto, colaborar en equipo y evitar archivos tipo \texttt{modelo\_final\_v3\_definitivo.ipynb}.
     \vspace{6pt}
-    \begin{block}{Ciclo mínimo de trabajo en Git}
-        \texttt{git status} $\rightarrow$ \texttt{git add <archivo>} $\rightarrow$ \texttt{git commit -m "mensaje claro"} $\rightarrow$ \texttt{git push}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \small
+        \begin{tabular}{@{}p{3.4cm}p{9.6cm}@{}}
+            \toprule
+            \textbf{Comando} & \textbf{¿Qué hace exactamente?} \\
+            \midrule
+            \texttt{git status} & Inspecciona el estado actual del repositorio: lista archivos nuevos, modificados y los que ya están listos para guardarse. \\
+            \texttt{git add <archivo>} & Agrega los cambios seleccionados al área de preparación (\textit{staging area}) para incluirlos en el siguiente registro. \\
+            \texttt{git commit -m "..."} & Crea una ``fotografía'' permanente (\textit{commit}) en el historial \textbf{local} con un mensaje que explica qué cambió y por qué. \\
+            \texttt{git push} & Envía tus \textit{commits} locales al repositorio remoto (ej. GitHub) para respaldarlos y compartirlos con tu equipo. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Entornos Virtuales y Gestión de Dependencias (\texttt{requirements.txt})}
+    ¿Por qué no instalar librerías globalmente? Porque dos proyectos pueden requerir versiones distintas de \texttt{scikit-learn} o \texttt{pandas} y romperse mutuamente.
+    \vspace{4pt}
+    \begin{block}{Flujo reproducible al iniciar o clonar un proyecto}
+        \begin{enumerate}
+            \item \textbf{Crear un entorno virtual aislado:} \texttt{python -m venv .venv}
+            \item \textbf{Activarlo:}
+            \begin{itemize}
+                \item Windows (PowerShell): \texttt{.venv\textbackslash Scripts\textbackslash Activate.ps1}
+                \item Mac / Linux: \texttt{source .venv/bin/activate}
+            \end{itemize}
+            \item \textbf{Instalar dependencias exactas:} \texttt{pip install -r requirements.txt}
+        \end{enumerate}
     \end{block}
+    \vspace{4pt}
+    \small\textbf{¿Qué hace \texttt{pip install -r requirements.txt}?} Lee el archivo de texto donde están listadas todas las librerías y versiones del curso (\texttt{pandas}, \texttt{scikit-learn}, \texttt{optuna}, \texttt{shap}, etc.) y las instala automáticamente en tu entorno virtual para que el código corra igual en cualquier computadora.
 \end{frame}
 
 \begin{frame}{De Jupyter Notebooks a Estructura Profesional (Cookiecutter)}
@@ -181,16 +228,16 @@
 \begin{frame}{Resumen y Actividad de Laboratorio}
     \textbf{Ideas para llevarse hoy:}
     \begin{enumerate}
-        \item En ML optimizamos $\hat{y}$ fuera de muestra, no insesgamiento de $\hat{\beta}$.
-        \item El error total se descompone en $\sigma_\varepsilon^2 + \text{Sesgo}^2 + \text{Varianza}$.
-        \item Git + \texttt{Pipelines} evitan el caos y el \textit{data leakage} desde el inicio.
+        \item En ML optimizamos $\hat{y}$ fuera de muestra sin requerir supuestos paramétricos fuertes como normalidad o linealidad.
+        \item El $MSE$ se descompone algebraicamente en $\sigma_\varepsilon^2 + \text{Sesgo}^2 + \text{Varianza}$.
+        \item Git + entornos virtuales (\texttt{requirements.txt}) + \texttt{Pipelines} garantizan reproducibilidad.
     \end{enumerate}
-    \vspace{8pt}
+    \vspace{6pt}
     \begin{block}{Laboratorio de hoy (\texttt{lab\_01\_fundamentos\_pipelines.ipynb})}
         \begin{itemize}
             \item Simular visualmente el trade-off Sesgo--Varianza en Python.
             \item Construir nuestro primer \texttt{Pipeline} en \texttt{scikit-learn}.
-            \item Crear el primer repositorio Git con \texttt{.gitignore} y \texttt{README.md}.
+            \item Crear el entorno virtual, instalar \texttt{requirements.txt} y practicar \texttt{git status/add/commit/push}.
         \end{itemize}
     \end{block}
 \end{frame}
