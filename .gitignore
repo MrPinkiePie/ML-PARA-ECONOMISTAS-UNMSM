@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 venv/
 env/
+env_unmsm/
 .ipynb_checkpoints/
 
 # Datos pesados o sensibles

@@ -130,30 +130,40 @@
     \end{center}
 \end{frame}
 
-\begin{frame}{¿Por qué el Error de Entrenamiento Siempre Baja y el de Test No?}
-    \small
-    \setlength{\abovedisplayskip}{4pt}
-    \setlength{\belowdisplayskip}{4pt}
-    \begin{block}{1. Demostración en Entrenamiento (Modelos Anidados)}
-        Si una familia más flexible $\mathcal{F}_2$ contiene a $\mathcal{F}_1$ ($\mathcal{F}_1 \subset \mathcal{F}_2$), minimizar en un conjunto más grande \textbf{nunca puede dar un mínimo mayor}:
+\begin{frame}{¿Por qué el Error de Entrenamiento Siempre Baja?}
+    \begin{block}{Demostración: Modelos Anidados ($\mathcal{F}_1 \subset \mathcal{F}_2$)}
+        Si una familia más flexible $\mathcal{F}_2$ contiene a una más simple $\mathcal{F}_1$, minimizar el error empírico sobre un conjunto más grande \textbf{nunca puede dar un mínimo mayor}:
         \[
             \mathcal{F}_1 \subset \mathcal{F}_2 \implies
             \min_{f \in \mathcal{F}_2} \frac{1}{n}\sum_{i=1}^n \big(y_i - f(x_i)\big)^2
             \;\le\;
             \min_{f \in \mathcal{F}_1} \frac{1}{n}\sum_{i=1}^n \big(y_i - f(x_i)\big)^2.
         \]
-        \footnotesize\textbf{Ejemplo:} toda recta ($\beta_0 + \beta_1 x$) es una parábola ($\beta_0 + \beta_1 x + \beta_2 x^2$) con $\beta_2 = 0$; en el peor caso elige $\beta_2 = 0$ y empata a la recta (igual que agregar variables en MCO nunca baja el $R^2$).
     \end{block}
-    \vspace{2pt}
-    \begin{alertblock}{2. Comportamiento en Prueba (Test): Forma de ``U''}
-        En datos nuevos $(x_0, Y_0)$, $\varepsilon_0$ es independiente del ruido memorizado en entrenamiento. Al crecer la complejidad $c$:
-        \[
-            \frac{\partial\,\text{MSE}_{\text{test}}}{\partial c}
-            = \underbrace{\frac{\partial\,\text{Sesgo}^2}{\partial c}}_{<\,0}
-            + \underbrace{\frac{\partial\,\text{Var}}{\partial c}}_{>\,0}.
-        \]
-        \footnotesize Pasado el punto óptimo, el alza en varianza supera la caída del sesgo ($\left|\Delta\,\text{Sesgo}^2\right| < \Delta\,\text{Var}$) y el error en Test sube.
+    \vspace{6pt}
+    \textbf{Intuición económica y ejemplo:}
+    \begin{itemize}
+        \item Toda recta ($\beta_0 + \beta_1 x$) es una parábola ($\beta_0 + \beta_1 x + \beta_2 x^2$) con $\beta_2 = 0$.
+        \item En el peor caso, la parábola elige $\beta_2 = 0$ y empata a la recta (exactamente igual a por qué agregar variables en MCO nunca reduce el $R^2$ de entrenamiento).
+        \item Con suficiente flexibilidad, el modelo memoriza el ruido $\varepsilon_i$ y lleva $\text{MSE}_{\text{train}} \to 0$.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{¿Por qué el Error de Prueba (Test) Tiene Forma de ``U''?}
+    \begin{alertblock}{Independencia del ruido fuera de muestra}
+        En una observación nueva $(x_0, Y_0)$, el ruido $\varepsilon_0$ es \textbf{independiente} del ruido $\varepsilon_1, \dots, \varepsilon_n$ que el modelo memorizó en entrenamiento.
     \end{alertblock}
+    \vspace{6pt}
+    Al aumentar la complejidad $c$ del modelo, el cambio marginal en el error de prueba es:
+    \[
+        \frac{\partial\,\text{MSE}_{\text{test}}}{\partial c}
+        = \underbrace{\frac{\partial\,\text{Sesgo}^2}{\partial c}}_{<\,0}
+        + \underbrace{\frac{\partial\,\text{Var}}{\partial c}}_{>\,0}.
+    \]
+    \begin{itemize}
+        \item \textbf{Zona de subajuste:} el sesgo cae rápido y la varianza apenas sube $\Rightarrow$ el error en Test baja.
+        \item \textbf{Zona de sobreajuste:} pasado el óptimo, el aumento en varianza supera la caída del sesgo ($\left|\Delta\,\text{Sesgo}^2\right| < \Delta\,\text{Var}$) $\Rightarrow$ el error en Test crece.
+    \end{itemize}
 \end{frame}
 
 \begin{frame}{¿Por qué ML Requiere Menos Supuestos que la Econometría Clásica?}
@@ -227,11 +237,11 @@
     \vspace{4pt}
     \begin{block}{Flujo reproducible al iniciar o clonar un proyecto}
         \begin{enumerate}
-            \item \textbf{Crear un entorno virtual aislado:} \texttt{python -m venv .venv}
+            \item \textbf{Crear un entorno virtual aislado:} \texttt{python -m venv env\_unmsm}
             \item \textbf{Activarlo:}
             \begin{itemize}
-                \item Windows (PowerShell): \texttt{.venv\textbackslash Scripts\textbackslash Activate.ps1}
-                \item Mac / Linux: \texttt{source .venv/bin/activate}
+                \item Windows (PowerShell): \texttt{env\_unmsm\textbackslash Scripts\textbackslash Activate.ps1}
+                \item Mac / Linux: \texttt{source env\_unmsm/bin/activate}
             \end{itemize}
             \item \textbf{Instalar dependencias exactas:} \texttt{pip install -r requirements.txt}
         \end{enumerate}

@@ -21,10 +21,21 @@ ML-PARA-ECONOMISTAS-UNMSM/
 └── 04_datos/                   # Datasets públicos y scripts de descarga (raw / processed)
 ```
 
-## Requisitos Técnicos
+## Requisitos Técnicos y Entorno Virtual (`env_unmsm`)
 
-```bash
+```powershell
+# 1. Crear el entorno virtual del curso
+python -m venv env_unmsm
+
+# 2. Activarlo (Windows PowerShell)
+.\env_unmsm\Scripts\Activate.ps1
+# (En Mac/Linux: source env_unmsm/bin/activate)
+
+# 3. Instalar las librerías del curso
 pip install -r requirements.txt
+
+# 4. Registrar el kernel en Jupyter / IDE
+python -m ipykernel install --user --name=env_unmsm --display-name="Python (env_unmsm)"
 ```
 
 ## Sistema de Evaluación
