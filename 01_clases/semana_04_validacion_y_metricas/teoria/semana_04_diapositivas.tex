@@ -115,22 +115,28 @@
 \end{frame}
 
 \begin{frame}{Métricas Bancarias Complementarias: Gini, KS y PR-AUC}
+    \small
     \begin{itemize}
-        \setlength{\itemsep}{4pt}
+        \setlength{\itemsep}{3pt}
         \item \textbf{Índice de Gini (estándar en banca):}
         \[
             \text{Gini} = 2 \cdot \text{ROC-AUC} - 1 \in [0, 1].
         \]
-        \item \textbf{Estadístico KS discriminante:} mide la \textbf{máxima separación} entre la distribución acumulada de morosos ($Y=1$) y de buenos pagadores ($Y=0$):
+        \item \textbf{Estadístico KS discriminante:} usando $y_{\text{test}} \in \{0, 1\}$ separamos las \textbf{probabilidades predichas $\hat{p}_i$} en dos grupos (buenos y malos) y medimos la \textbf{máxima distancia vertical} entre sus distribuciones acumuladas:
         \[
-            \text{KS} = \max_{t} \big|\, F_{\text{malos}}(t) - F_{\text{buenos}}(t) \,\big| \in [0, 1].
+            \text{KS} = \max_{t} \big|\, F_{\text{buenos}}(t) - F_{\text{malos}}(t) \,\big| \in [0, 1].
         \]
         \begin{itemize}
-            \item Si $\text{KS} \approx 0$: los grupos $0$ y $1$ se \textbf{superponen casi por completo} $\Rightarrow$ modelo malo (no discrimina).
-            \item Si $\text{KS}$ es alto (en banca, $0.30\text{--}0.50$ es bueno/muy bueno): los dos grupos están bien separados.
+            \item $\text{KS} \approx 0$: los grupos $0$ y $1$ se superponen $\Rightarrow$ modelo malo. $\text{KS}$ alto ($0.30\text{--}0.50+$) $\Rightarrow$ buena separación.
         \end{itemize}
         \item \textbf{PR-AUC (Precision--Recall AUC):} preferida cuando la clase positiva es muy rara (ej. fraude del 0.5\%--2\%), donde ROC-AUC puede verse engañosamente alta.
     \end{itemize}
+\end{frame}
+
+\begin{frame}{Visualización del Estadístico KS: Bueno vs. Malo}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{fig_ks_comparacion.pdf}
+    \end{center}
 \end{frame}
 
 \begin{frame}{Métricas No Supervisadas (1/4): Inercia (WCSS) -- K-Means}
@@ -150,33 +156,41 @@
 \end{frame}
 
 \begin{frame}{Métricas No Supervisadas (2/4): Coeficiente de Silueta}
-    El \textbf{Coeficiente de Silueta} evalúa simultáneamente cohesión intra-clúster y separación respecto al clúster vecino:
+    \small
+    \setlength{\abovedisplayskip}{4pt}
+    \setlength{\belowdisplayskip}{4pt}
+    Evalúa cohesión intra-clúster frente a separación respecto al clúster vecino más cercano:
     \[
         s_i = \frac{b_i - a_i}{\max(a_i,\; b_i)} \in [-1,\; +1], \qquad \bar{s} = \frac{1}{n}\sum_{i=1}^n s_i.
     \]
-    \begin{block}{Leyenda de símbolos}
-        \begin{itemize}
-            \setlength{\itemsep}{1pt}
-            \item $a_i$: distancia promedio de $x_i$ a todos los puntos de \textbf{su propio clúster} (cohesión intra-clúster).
-            \item $b_i$: distancia promedio de $x_i$ a los puntos del \textbf{clúster vecino más cercano} (separación inter-clúster).
-        \end{itemize}
+    \begin{block}{Cálculo de $a_i$ y $b_i$ (para $x_i$ perteneciente al clúster $C_k$)}
+        \[
+            a_i = \frac{1}{|C_k| - 1}\sum_{\substack{x_j \in C_k \\ j \neq i}} d(x_i, x_j),
+            \qquad\qquad
+            b_i = \min_{m \neq k} \left(\frac{1}{|C_m|}\sum_{x_j \in C_m} d(x_i, x_j)\right).
+        \]
+        \footnotesize $a_i$: distancia media a los demás puntos de \textbf{su propio clúster}; $b_i$: distancia media al \textbf{clúster vecino más cercano}.
     \end{block}
-    \small\textbf{Interpretación:} $s_i \approx +1$ (bien asignado: $a_i \ll b_i$), $s_i \approx 0$ (en la frontera entre dos grupos), $s_i < 0$ (mal asignado: más cerca de otro clúster que del suyo). Se busca \textbf{maximizar $\bar{s}$}.
+    \footnotesize\textbf{Interpretación:} $s_i \approx +1$ (bien asignado: $a_i \ll b_i$), $s_i \approx 0$ (en la frontera), $s_i < 0$ (mal asignado). Se busca \textbf{maximizar $\bar{s}$}.
 \end{frame}
 
 \begin{frame}{Métricas No Supervisadas (3/4): Índice de Davies--Bouldin}
-    El índice de \textbf{Davies--Bouldin (DB)} compara el tamaño (dispersión interna) de cada clúster con la distancia que lo separa de su clúster más cercano:
+    \small
+    \setlength{\abovedisplayskip}{4pt}
+    \setlength{\belowdisplayskip}{4pt}
+    Compara la dispersión interna de cada clúster con la distancia que lo separa del clúster más cercano:
     \[
         \text{DB} = \frac{1}{K}\sum_{k=1}^{K} \max_{j \neq k} \left(\frac{\sigma_k + \sigma_j}{d(\mu_k,\; \mu_j)}\right).
     \]
-    \begin{block}{Leyenda de símbolos}
-        \begin{itemize}
-            \setlength{\itemsep}{1pt}
-            \item $\sigma_k$: dispersión promedio intra-clúster (distancia media de cada punto $x_i \in C_k$ a su centroide $\mu_k$).
-            \item $d(\mu_k, \mu_j)$: distancia entre los \textbf{centroides} del clúster $k$ y el clúster $j$.
-        \end{itemize}
+    \begin{block}{Cálculo de $\sigma_k$ y $d(\mu_k, \mu_j)$}
+        \[
+            \sigma_k = \frac{1}{|C_k|}\sum_{x_i \in C_k} \|x_i - \mu_k\|,
+            \qquad\qquad
+            d(\mu_k, \mu_j) = \|\mu_k - \mu_j\|.
+        \]
+        \footnotesize $\sigma_k$: distancia promedio de los puntos de $C_k$ a su centroide $\mu_k$ (dispersión intra-clúster); $d(\mu_k, \mu_j)$: distancia euclidiana entre los centroides de los clústeres $k$ y $j$.
     \end{block}
-    \small\textbf{Interpretación:} Queremos clústeres compactos ($\sigma_k$ pequeño) y centroides bien separados ($d(\mu_k, \mu_j)$ grande) $\Rightarrow$ \textbf{menor DB es mejor} (valor mínimo teórico $= 0$).
+    \footnotesize\textbf{Interpretación:} Queremos clústeres compactos ($\sigma_k$ bajo) y centroides lejanos ($d$ alto) $\Rightarrow$ \textbf{menor DB es mejor} (mínimo $= 0$).
 \end{frame}
 
 \begin{frame}{Métricas No Supervisadas (4/4): Varianza Explicada (PCA)}
