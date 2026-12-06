@@ -94,41 +94,104 @@
     \footnotesize\textbf{Trampa del \textit{Accuracy}:} si solo el 5\% cae en mora, un modelo inútil que aprueba a todos logra 95\% de \textit{Accuracy} pero 0\% de \textit{Recall}.
 \end{frame}
 
-\begin{frame}{Métricas de Clasificación (2/2): Estándares en Banca y Finanzas}
-    Para evaluar probabilidades $\hat{p}(x)$ sin depender de un único umbral $\tau$:
+\begin{frame}{Curva ROC: Cómo se Calculan TPR y FPR}
+    Al variar el umbral de corte $\tau$ desde $1$ hasta $0$, calculamos en cada punto dos tasas a partir de la matriz de confusión:
+    \[
+        \text{TPR (Sensibilidad)} = \frac{\text{VP}}{\text{VP} + \text{FN}}, \qquad
+        \text{FPR (Tasa de Falsos Positivos)} = \frac{\text{FP}}{\text{FP} + \text{VN}}.
+    \]
+    \begin{itemize}
+        \setlength{\itemsep}{3pt}
+        \item \textbf{TPR:} de todos los \textbf{morosos reales}, ¿qué porcentaje detectó correctamente el modelo? (queremos que sea \textbf{alto}).
+        \item \textbf{FPR:} de todos los \textbf{buenos pagadores reales}, ¿a qué porcentaje rechazamos por error? (queremos que sea \textbf{bajo}).
+        \item \textbf{ROC-AUC:} área bajo la curva $(\text{FPR}, \text{TPR})$. Equivale a la probabilidad de asignar mayor riesgo a un moroso aleatorio que a un buen pagador aleatorio.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Curva ROC: Modelo Bueno vs. Modelo Malo}
+    \begin{center}
+        \includegraphics[width=0.76\textwidth]{fig_roc_comparacion.pdf}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Métricas Bancarias Complementarias: Gini, KS y PR-AUC}
     \begin{itemize}
         \setlength{\itemsep}{4pt}
-        \item \textbf{ROC-AUC:} área bajo la curva TPR vs. FPR. Equivale a la probabilidad de que el modelo asigne un puntaje de riesgo mayor a un moroso elegido al azar que a un buen pagador ($0.5$ = azar, $1.0$ = perfecto).
         \item \textbf{Índice de Gini (estándar en banca):}
         \[
             \text{Gini} = 2 \cdot \text{ROC-AUC} - 1 \in [0, 1].
         \]
-        \item \textbf{Estadístico KS discriminante:} máxima separación vertical entre la distribución acumulada de malos y buenos a lo largo del puntaje:
+        \item \textbf{Estadístico KS discriminante:} mide la \textbf{máxima separación} entre la distribución acumulada de morosos ($Y=1$) y de buenos pagadores ($Y=0$):
         \[
             \text{KS} = \max_{t} \big|\, F_{\text{malos}}(t) - F_{\text{buenos}}(t) \,\big| \in [0, 1].
         \]
+        \begin{itemize}
+            \item Si $\text{KS} \approx 0$: los grupos $0$ y $1$ se \textbf{superponen casi por completo} $\Rightarrow$ modelo malo (no discrimina).
+            \item Si $\text{KS}$ es alto (en banca, $0.30\text{--}0.50$ es bueno/muy bueno): los dos grupos están bien separados.
+        \end{itemize}
         \item \textbf{PR-AUC (Precision--Recall AUC):} preferida cuando la clase positiva es muy rara (ej. fraude del 0.5\%--2\%), donde ROC-AUC puede verse engañosamente alta.
     \end{itemize}
 \end{frame}
 
-\begin{frame}{Métricas de Modelos No Supervisados (Panorama)}
-    En aprendizaje no supervisado \textbf{no tenemos una etiqueta real $Y$}, por lo que evaluamos cohesión interna, separación entre grupos o información retenida (lo retomaremos en la Semana 13):
-    \vspace{4pt}
-    \small
-    \begin{table}
-        \centering
-        \renewcommand{\arraystretch}{1.28}
-        \begin{tabular}{@{}p{3.2cm}p{4.3cm}p{5.2cm}@{}}
-            \toprule
-            \textbf{Métrica} & \textbf{Modelo típico} & \textbf{Interpretación práctica} \\
-            \midrule
-            \textbf{Inercia (WCSS)} & K-Means (método del codo) & Suma de distancias cuadráticas al centroide; busca el ``codo'' donde deja de caer rápido. \\
-            \textbf{Coeficiente de Silueta} & K-Means, Jerárquico, DBSCAN & Rango $[-1, 1]$: compara cercanía al propio clúster vs. el clúster vecino (más cerca de $1$ = mejor). \\
-            \textbf{Davies--Bouldin} & Clustering en general & Razón de dispersión interna sobre separación entre clústeres (\textbf{menor es mejor}). \\
-            \textbf{Varianza Explicada} & PCA & Porcentaje de varianza total retenido por los primeros $k$ componentes principales. \\
-            \bottomrule
-        \end{tabular}
-    \end{table}
+\begin{frame}{Métricas No Supervisadas (1/4): Inercia (WCSS) -- K-Means}
+    Cuando \textbf{no existe variable objetivo $Y$}, evaluamos la cohesión interna y separación entre grupos. La \textbf{Inercia} (\textit{Within-Cluster Sum of Squares}) mide cuán compactos son los clústeres:
+    \[
+        \text{WCSS} = \sum_{k=1}^{K} \sum_{x_i \in C_k} \|x_i - \mu_k\|^2.
+    \]
+    \begin{block}{Leyenda de símbolos}
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item $K$: número de clústeres; \quad $C_k$: conjunto de observaciones asignadas al clúster $k$.
+            \item $\mu_k$: \textbf{centroide} (vector promedio) del clúster $k$.
+            \item $\|x_i - \mu_k\|^2$: distancia euclidiana al cuadrado \textbf{intra-clúster} (del punto a su propio centroide).
+        \end{itemize}
+    \end{block}
+    \small\textbf{Uso práctico:} \textit{Método del codo} — al aumentar $K$, WCSS siempre baja; elegimos el $K$ donde la caída marginal empieza a aplanarse.
+\end{frame}
+
+\begin{frame}{Métricas No Supervisadas (2/4): Coeficiente de Silueta}
+    El \textbf{Coeficiente de Silueta} evalúa simultáneamente cohesión intra-clúster y separación respecto al clúster vecino:
+    \[
+        s_i = \frac{b_i - a_i}{\max(a_i,\; b_i)} \in [-1,\; +1], \qquad \bar{s} = \frac{1}{n}\sum_{i=1}^n s_i.
+    \]
+    \begin{block}{Leyenda de símbolos}
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item $a_i$: distancia promedio de $x_i$ a todos los puntos de \textbf{su propio clúster} (cohesión intra-clúster).
+            \item $b_i$: distancia promedio de $x_i$ a los puntos del \textbf{clúster vecino más cercano} (separación inter-clúster).
+        \end{itemize}
+    \end{block}
+    \small\textbf{Interpretación:} $s_i \approx +1$ (bien asignado: $a_i \ll b_i$), $s_i \approx 0$ (en la frontera entre dos grupos), $s_i < 0$ (mal asignado: más cerca de otro clúster que del suyo). Se busca \textbf{maximizar $\bar{s}$}.
+\end{frame}
+
+\begin{frame}{Métricas No Supervisadas (3/4): Índice de Davies--Bouldin}
+    El índice de \textbf{Davies--Bouldin (DB)} compara el tamaño (dispersión interna) de cada clúster con la distancia que lo separa de su clúster más cercano:
+    \[
+        \text{DB} = \frac{1}{K}\sum_{k=1}^{K} \max_{j \neq k} \left(\frac{\sigma_k + \sigma_j}{d(\mu_k,\; \mu_j)}\right).
+    \]
+    \begin{block}{Leyenda de símbolos}
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item $\sigma_k$: dispersión promedio intra-clúster (distancia media de cada punto $x_i \in C_k$ a su centroide $\mu_k$).
+            \item $d(\mu_k, \mu_j)$: distancia entre los \textbf{centroides} del clúster $k$ y el clúster $j$.
+        \end{itemize}
+    \end{block}
+    \small\textbf{Interpretación:} Queremos clústeres compactos ($\sigma_k$ pequeño) y centroides bien separados ($d(\mu_k, \mu_j)$ grande) $\Rightarrow$ \textbf{menor DB es mejor} (valor mínimo teórico $= 0$).
+\end{frame}
+
+\begin{frame}{Métricas No Supervisadas (4/4): Varianza Explicada (PCA)}
+    En reducción de dimensionalidad (\textbf{PCA}, Semana 13), medimos cuánta información original retienen los primeros $m$ componentes principales:
+    \[
+        \text{VE}_m = \frac{\sum_{j=1}^{m} \lambda_j}{\sum_{j=1}^{p} \lambda_j} \in [0,\; 1].
+    \]
+    \begin{block}{Leyenda de símbolos}
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item $p$: número total de variables originales; \quad $m \le p$: número de componentes principales retenidos.
+            \item $\lambda_j$: $j$-ésimo \textbf{autovalor} (varianza capturada por el $j$-ésimo componente principal, ordenado $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_p$).
+        \end{itemize}
+    \end{block}
+    \small\textbf{Uso práctico:} elegir el mínimo $m$ que retenga un umbral objetivo (ej. $\text{VE}_m \ge 80\%$) al construir índices socioeconómicos o financieros.
 \end{frame}
 
 \begin{frame}{Validación Cruzada: Cómo Evitar el \textit{Overfitting}}
