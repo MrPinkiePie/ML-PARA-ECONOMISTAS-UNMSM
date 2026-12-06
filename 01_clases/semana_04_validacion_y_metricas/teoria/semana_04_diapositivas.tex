@@ -237,22 +237,27 @@
 \end{frame}
 
 \begin{frame}{Punto de Corte Óptimo ($\tau^*$) bajo Costos Asimétricos}
-    Un modelo entrega una probabilidad calibrada $p = \hat{p}(x) = \mathbb{P}(Y=1 \mid X=x)$. ¿Por qué usar el umbral por defecto $\tau = 0.50$ suele ser un error económico?
-    \vspace{4pt}
+    \small
+    \setlength{\abovedisplayskip}{4pt}
+    \setlength{\belowdisplayskip}{4pt}
+    Para un solicitante $x$, el modelo estima $p = \mathbb{P}(Y=1 \mid x)$ (prob. de ser malo) y $1-p$ (prob. de ser bueno). Los aciertos (VP, VN) tienen costo de error $0$:
     \begin{itemize}
-        \item Sea $c_{\text{FN}}$ el costo de un \textbf{Falso Negativo} (aprobar a un moroso: pérdida de capital).
-        \item Sea $c_{\text{FP}}$ el costo de un \textbf{Falso Positivo} (rechazar a un buen cliente: margen perdido).
-    \end{itemize}
-    \vspace{4pt}
-    Comparamos la \textbf{pérdida esperada} de ambas decisiones para el solicitante $x$:
-    \[
-        \mathbb{E}[\text{Pérdida} \mid \text{Rechazar}] = (1 - p)\,c_{\text{FP}}, \qquad
-        \mathbb{E}[\text{Pérdida} \mid \text{Aprobar}] = p\,c_{\text{FN}}.
-    \]
-    \begin{block}{Regla de decisión óptima (Teoría de la Decisión / Regla de Bayes)}
-        Conviene \textbf{rechazar} el crédito ($\hat{Y}=1$) si y solo si $(1 - p)\,c_{\text{FP}} \le p\,c_{\text{FN}}$, lo que equivale a:
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Si decidimos Rechazar ($\hat{Y}=1$):} solo perdemos $c_{\text{FP}}$ si resulta ser bueno (prob. $1-p$):
         \[
-            p \;\ge\; \tau^* = \frac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}}.
+            \mathbb{E}[\text{Pérdida} \mid \text{Rechazar}] = p \cdot 0 + (1 - p)\,c_{\text{FP}} = (1 - p)\,c_{\text{FP}}.
+        \]
+        \item \textbf{Si decidimos Aprobar ($\hat{Y}=0$):} solo perdemos $c_{\text{FN}}$ si resulta ser malo (prob. $p$):
+        \[
+            \mathbb{E}[\text{Pérdida} \mid \text{Aprobar}] = (1 - p) \cdot 0 + p\,c_{\text{FN}} = p\,c_{\text{FN}}.
+        \]
+    \end{itemize}
+    \begin{block}{Regla de decisión óptima (minimizar pérdida esperada)}
+        Conviene \textbf{rechazar} cuando la pérdida esperada de rechazar es menor o igual a la de aprobar:
+        \[
+            (1 - p)\,c_{\text{FP}} \le p\,c_{\text{FN}}
+            \;\iff\; c_{\text{FP}} \le p\,(c_{\text{FP}} + c_{\text{FN}})
+            \;\iff\; p \ge \tau^* = \frac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}}.
         \]
     \end{block}
 \end{frame}
