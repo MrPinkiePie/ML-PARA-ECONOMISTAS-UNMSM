@@ -93,6 +93,42 @@
     \end{block}
 \end{frame}
 
+\begin{frame}{Ejemplo Numérico: ¿Por qué el MAD Vence al Z-score Clásico?}
+    Suponga 5 ingresos mensuales (en miles de soles): \textbf{$\{2,\; 3,\; 3,\; 4,\; 100\}$} (donde $100$ es un \textit{outlier} extremo).
+    \vspace{4pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Z-score Clásico (Falla)}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item Media $\bar{x} = 22.4$ (arrastrada por el 100).
+                    \item Desv. estándar $s = 43.4$.
+                    \item Para $x = 100$:
+                    \[
+                        z = \frac{100 - 22.4}{43.4} = \mathbf{1.79} < 3.
+                    \]
+                    \item \textbf{Resultado:} ¡no detecta al $100$ como \textit{outlier}!
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Z-score Robusto / MAD (Funciona)}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item Mediana $\tilde{x} = 3$.
+                    \item Distancias $|x_i - 3| = \{1, 0, 0, 1, 97\}$.
+                    \item $\text{MAD} = \text{mediana}\{0, 0, 1, 1, 97\} = \mathbf{1}$.
+                    \item Para $x = 100$:
+                    \[
+                        z^{\text{rob}} = 0.6745 \cdot \frac{100 - 3}{1} = \mathbf{65.4} \gg 3.5.
+                    \]
+                    \item \textbf{Resultado:} detecta al $100$ de inmediato.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
 \begin{frame}{Detección Multivariada con ML: \textit{Isolation Forest}}
     Un cliente puede parecer normal en cada variable por separado (edad $= 21$ años, crédito $= \text{S/ } 40{,}000$), pero ser \textbf{anómalo en combinación}.
     \vspace{4pt}
