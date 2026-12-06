@@ -84,12 +84,12 @@
     \end{block}
     \vspace{4pt}
     \begin{block}{2. Z-score Clásico vs. Z-score Robusto (MAD)}
-        El Z-score clásico $z_i = \frac{x_i - \bar{x}}{s}$ falla porque los propios \textit{outliers} inflan $\bar{x}$ y $s$. En su lugar usamos la \textbf{Desviación Absoluta Mediana (MAD)}:
+        El Z-score clásico $z_i = \frac{x_i - \bar{x}}{s}$ falla porque los propios \textit{outliers} inflan $\bar{x}$ y $s$. En su lugar usamos la \textbf{Desviación Absoluta Mediana (MAD)}, donde $\tilde{x} = \text{mediana}(x)$:
         \[
             \text{MAD} = \text{mediana}\!\left(|x_i - \tilde{x}|\right), \qquad
             z_i^{\text{rob}} = 0.6745 \cdot \frac{x_i - \tilde{x}}{\text{MAD}}.
         \]
-        \footnotesize Típicamente se marca como atípico si $|z_i^{\text{rob}}| > 3.5$.
+        \footnotesize Se marca como atípico si $|z_i^{\text{rob}}| > 3.5$. (Notación: $\bar{x}$ = media muestral, $\tilde{x}$ = \textbf{mediana muestral}).
     \end{block}
 \end{frame}
 
@@ -130,6 +130,7 @@
             \bottomrule
         \end{tabular}
     \end{table}
+    \footnotesize\textit{Notación:} $\bar{x}$ = media, $s$ = desviación estándar, $\tilde{x}$ = \textbf{mediana} ($Q_2$), $\text{IQR} = Q_3 - Q_1$.
 \end{frame}
 
 \begin{frame}{Codificación de Categóricas: \textit{One-Hot} vs. \textit{Target Encoding}}
@@ -155,16 +156,29 @@
     \end{columns}
 \end{frame}
 
-\begin{frame}{Estándar en Banca: Binning Óptimo (Discretización)}
-    En riesgo crediticio (\textit{credit scoring}), antes de ajustar una Regresión Logística es estándar agrupar variables continuas en $B$ tramos (\textit{bins}) óptimos (ej. 4 a 6 tramos de ingreso):
-    \vspace{4pt}
+\begin{frame}{Estándar en Banca: Binning (Discretización de Variables)}
+    En riesgo crediticio (\textit{credit scoring}), agrupar variables continuas en $B$ tramos (\textit{bins}) ofrece ventajas clave:
     \begin{itemize}
-        \setlength{\itemsep}{4pt}
-        \item \textbf{Inmunidad a \textit{outliers}:} un ingreso de S/ 80,000 simplemente cae en el tramo más alto ($> \text{S/ } 10{,}000$) sin distorsionar los coeficientes.
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Inmunidad a \textit{outliers}:} un ingreso extremo cae en el tramo superior sin distorsionar el modelo.
         \item \textbf{Manejo nativo de nulos:} los \texttt{NaN} forman su propio tramo (\textit{Missing}), preservando señal MNAR.
-        \item \textbf{Captura no linealidades} (ej. riesgo en forma de U con la edad) manteniendo interpretabilidad para el regulador (SBS).
-        \item \textbf{Restricción de monotonicidad:} en banca suele exigirse que el riesgo suba o baje monótonamente con la variable (sentido de negocio).
+        \item \textbf{Captura no linealidades} manteniendo interpretabilidad para el regulador (SBS).
     \end{itemize}
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.22}
+        \footnotesize
+        \begin{tabular}{@{}p{2.9cm}p{4.7cm}p{5.2cm}@{}}
+            \toprule
+            \textbf{Método} & \textbf{¿Cómo crea los tramos?} & \textbf{Ventajas y limitaciones} \\
+            \midrule
+            \texttt{pd.cut} (Ancho fijo) & Intervalos de igual longitud entre $\min$ y $\max$. & Simple, pero muy \textbf{sensible a \textit{outliers}} (deja tramos casi vacíos). \\
+            \texttt{pd.qcut} (Frecuencia fija) & Cuantiles con igual cantidad de clientes por tramo (cuartiles, deciles). & Robusto a \textit{outliers}, pero ignora la variable objetivo $Y$ (mora). \\
+            \texttt{OptimalBinning} (Supervisado) & Optimiza los cortes usando $Y$ para maximizar el IV con monotonicidad. & \textbf{Estándar en banca}; requiere ajustarse solo en \textit{Train}. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
 \end{frame}
 
 \begin{frame}{\textit{Weight of Evidence} (WoE): Fórmula e Interpretación}
@@ -189,7 +203,7 @@
     \[
         \text{IV} = \sum_{b=1}^{B} \big(\%\text{Buenos}_b - \%\text{Malos}_b\big) \cdot \text{WoE}_b.
     \]
-    \small\textit{Nota estadística:} $\text{IV} \ge 0$ siempre, y equivale a la divergencia simétrica de Kullback--Leibler (divergencia de Jeffrey) entre la distribución de buenos y malos.
+    \small\textit{Intuición estadística:} $\text{IV} \ge 0$ siempre; mide qué tan separadas están las distribuciones de buenos y malos pagadores a lo largo de los tramos (equivale a la divergencia simétrica de Kullback--Leibler).
     \vspace{4pt}
     \begin{table}
         \centering
@@ -209,27 +223,30 @@
     \end{table}
 \end{frame}
 
-\begin{frame}{Ejemplo Numérico Paso a Paso (Tipo Examen Parcial)}
-    Suponga una muestra de $N = 1{,}000$ créditos ($N_0 = 800$ buenos, $N_1 = 200$ malos) agrupada en 3 tramos de ingreso mensual:
+\begin{frame}{Ejemplo Numérico Paso a Paso: Cálculo de WoE e IV}
+    Suponga una muestra de $N = 1{,}000$ créditos ($N_0 = 800$ buenos, $N_1 = 200$ malos) en 3 tramos de ingreso mensual:
     \vspace{4pt}
     \begin{table}
         \centering
+        \setlength{\tabcolsep}{5pt}
         \renewcommand{\arraystretch}{1.22}
         \footnotesize
         \begin{tabular}{@{}lcccccc@{}}
             \toprule
-            \textbf{Tramo de Ingreso} & \textbf{Buenos ($N_{b,0}$)} & \textbf{Malos ($N_{b,1}$)} & \textbf{\%Buenos} & \textbf{\%Malos} & \textbf{WoE} & \textbf{Aporte al IV} \\
+            \textbf{Tramo de Ingreso} & \textbf{Buenos ($N_{b,0}$)} & \textbf{Malos ($N_{b,1}$)} & \textbf{\%Buenos} & \textbf{\%Malos} & \textbf{WoE} & \textbf{Aporte IV} \\
             \midrule
-            Bajo ($< \text{S/ } 2{,}000$) & 160 & 100 & $0.20$ & $0.50$ & $\ln(0.20/0.50) = \mathbf{-0.916}$ & $(-0.30)(-0.916) = 0.275$ \\
-            Medio ($\text{S/ } 2{,}000\text{--}5{,}000$) & 400 & 80 & $0.50$ & $0.40$ & $\ln(0.50/0.40) = \mathbf{+0.223}$ & $(+0.10)(+0.223) = 0.022$ \\
-            Alto ($> \text{S/ } 5{,}000$) & 240 & 20 & $0.30$ & $0.10$ & $\ln(0.30/0.10) = \mathbf{+1.099}$ & $(+0.20)(+1.099) = 0.220$ \\
+            Bajo ($< \text{S/ } 2{,}000$) & 160 & 100 & $0.20$ & $0.50$ & $-0.916$ & $0.275$ \\
+            Medio ($\text{S/ } 2{,}000\text{--}5{,}000$) & 400 & 80 & $0.50$ & $0.40$ & $+0.223$ & $0.022$ \\
+            Alto ($> \text{S/ } 5{,}000$) & 240 & 20 & $0.30$ & $0.10$ & $+1.099$ & $0.220$ \\
             \midrule
-            \textbf{Total} & \textbf{800} & \textbf{200} & \textbf{1.00} & \textbf{1.00} & — & $\mathbf{\text{IV} = 0.517}$ \\
+            \textbf{Total} & \textbf{800} & \textbf{200} & \textbf{1.00} & \textbf{1.00} & — & $\mathbf{0.517}$ \\
             \bottomrule
         \end{tabular}
     \end{table}
-    \vspace{4pt}
-    \small\textbf{Lectura:} El WoE crece monótonamente con el ingreso (de $-0.916$ a $+1.099$: a mayor ingreso, menor riesgo). El IV $= 0.517$ indica altísimo poder discriminante (en datos reales, $> 0.50$ ameritaría verificar que no exista fuga de datos).
+    \vspace{3pt}
+    \footnotesize
+    \textbf{Cálculo del tramo Bajo:} $\text{WoE}_1 = \ln(0.20 / 0.50) = -0.916$; \quad $\text{IV}_1 = (0.20 - 0.50)(-0.916) = 0.275$.\\[3pt]
+    \textbf{Lectura:} El WoE crece monótonamente con el ingreso (de $-0.916$ a $+1.099$: a mayor ingreso, menor riesgo). Un $\text{IV} = 0.517$ indica altísimo poder discriminante (en datos reales, $> 0.50$ amerita revisar posible \textit{Target Leakage}).
 \end{frame}
 
 \begin{frame}{Resumen y Actividad de Laboratorio}
