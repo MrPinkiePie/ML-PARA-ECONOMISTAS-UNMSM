@@ -230,7 +230,8 @@
         \setlength{\itemsep}{2pt}
         \item $\text{WoE}_b > 0$: el tramo concentra proporcionalmente más \textbf{buenos} que malos (menor riesgo que el promedio).
         \item $\text{WoE}_b < 0$: el tramo concentra más \textbf{malos} (mayor riesgo que el promedio).
-        \item \textbf{Propiedad clave:} transformar $X \mapsto \text{WoE}(X)$ linealiza exactamente la relación con el \textit{log-odds} $\ln\!\left(\frac{P(Y=0\mid X)}{P(Y=1\mid X)}\right)$ de la Regresión Logística.
+        \item \textbf{Linealización:} $X \mapsto \text{WoE}(X)$ linealiza la relación con el \textit{log-odds} de la Regresión Logística.
+        \item \textbf{No requiere estandarización adicional:} todas las variables (en soles, años o categorías) pasan a una misma escala adimensional de \textit{log-odds} (típicamente $[-2, +2]$), haciendo sus coeficientes comparables.
     \end{itemize}
 \end{frame}
 
