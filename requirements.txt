@@ -1,0 +1,22 @@
+# Core científico y manipulación de datos
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+matplotlib>=3.8
+seaborn>=0.13
+
+# Machine Learning y preprocesamiento
+scikit-learn>=1.4
+xgboost>=2.0
+lightgbm>=4.3
+optbinning>=0.19
+
+# Selección de variables, tuning e interpretabilidad
+boruta>=0.4
+optuna>=3.6
+shap>=0.45
+
+# Entorno interactivo y reportes
+jupyter>=1.0
+ipykernel>=6.29
+streamlit>=1.35

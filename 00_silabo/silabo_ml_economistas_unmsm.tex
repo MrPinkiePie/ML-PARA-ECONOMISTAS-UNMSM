@@ -1,0 +1,201 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.0cm, top=2.2cm, bottom=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{80, 95, 115}
+\definecolor{lightgray}{RGB}{246, 247, 250}
+\definecolor{bordergray}{RGB}{205, 212, 222}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=navy
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}\textsc{UNMSM -- Facultad de Ciencias Económicas}}
+\fancyhead[R]{\small\color{slate}Sílabo: Machine Learning para Economistas}
+\fancyfoot[C]{\small\color{slate}Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcommand{\silsection}[1]{%
+    \vspace{8pt}
+    {\noindent\large\bfseries\color{unmsmred}#1}
+    \vspace{2pt}
+    {\color{unmsmred}\hrule height 0.8pt}
+    \vspace{5pt}
+}
+
+\newcommand{\unittitle}[1]{%
+    \vspace{6pt}
+    {\noindent\normalsize\bfseries\color{navy}#1}
+    \vspace{3pt}
+}
+
+\begin{document}
+
+\thispagestyle{empty}
+
+\begin{center}
+    {\large\bfseries\color{unmsmred} UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS}\\[2pt]
+    {\normalsize\bfseries FACULTAD DE CIENCIAS ECONÓMICAS}\\[1pt]
+    {\small\color{slate} ESCUELA PROFESIONAL DE ECONOMÍA}\\[8pt]
+    {\Large\bfseries\color{navy} SÍLABO: MACHINE LEARNING PARA ECONOMISTAS}
+\end{center}
+
+\vspace{2pt}
+{\color{unmsmred}\hrule height 1.2pt}
+\vspace{6pt}
+
+\silsection{I. DATOS GENERALES}
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabular}{@{}p{4.3cm}p{11.7cm}@{}}
+\toprule
+\textbf{Asignatura} & Machine Learning para Economistas \\
+\textbf{Naturaleza} & Teórico -- Práctico (Electivo de Especialidad) \\
+\textbf{Ciclo de estudios} & VII Ciclo (Pregrado) \\
+\textbf{Duración} & 16 semanas (13 semanas lectivas, 1 de sustentación, 2 de exámenes) \\
+\textbf{Horas semanales} & 4 horas (2 horas de teoría + 2 horas de laboratorio en Python) \\
+\textbf{Total de horas} & 64 horas académicas \\
+\textbf{Prerrequisitos sugeridos} & Estadística II, Econometría I, Programación básica en Python \\
+\textbf{Entorno tecnológico} & Python (\texttt{scikit-learn}, \texttt{optuna}, \texttt{boruta}, \texttt{shap}, \texttt{optbinning}), Git/GitHub, Jupyter / Quarto \\
+\textbf{Docente (Propuesta)} & Mauricio Aguirre Stornaiuolo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\silsection{II. SUMILLA}
+La asignatura pertenece al área de métodos cuantitativos aplicados y es de naturaleza teórico-práctica. Tiene como propósito brindar al estudiante de Economía los fundamentos estadísticos, matemáticos y computacionales del aprendizaje automático (\textit{Machine Learning}) supervisado y no supervisado, con énfasis en problemas económicos, financieros y de banca.
+
+El curso contrasta el enfoque predictivo del \textit{Machine Learning} frente a la econometría clásica e introduce buenas prácticas de reproducibilidad con Git y \texttt{Pipelines}. Aborda la limpieza y preparación de datos económicos (valores nulos, \textit{outliers}, ingeniería de variables y transformaciones de riesgo crediticio como \textit{Weight of Evidence} e \textit{Information Value}), validación cruzada sin fuga de datos, modelos lineales regularizados, algoritmos de selección de variables (\textit{Mutual Information}, \textit{Boruta}) y optimización de hiperparámetros (\textit{Optuna}). En la segunda mitad desarrolla modelos no lineales y de ensamble (\textit{CART}, \textit{SVM}, \textit{Random Forest} y panorama de \textit{Boosting}), interpretabilidad (\textit{Permutation Importance} y valores \textit{SHAP}), aprendizaje no supervisado (\textit{PCA} y \textit{Clustering}) y monitoreo de estabilidad en producción (\textit{Data Drift} mediante \textit{KS}, \textit{PSI} y \textit{MMD}). El curso excluye redes neuronales profundas (\textit{Deep Learning}) y series de tiempo para profundizar en el rigor de los modelos tabulares de mayor demanda en la industria.
+
+\silsection{III. COMPETENCIAS Y LOGRO DE APRENDIZAJE}
+Al finalizar la asignatura, el estudiante será capaz de:
+\begin{enumerate}[leftmargin=1.6em, itemsep=2pt]
+    \item \textbf{Fundamentar teóricamente} la distinción entre inferencia estructural ($\hat{\beta}$) y predicción fuera de muestra ($\hat{y}$), aplicando la descomposición sesgo--varianza y la teoría de la decisión bajo costos asimétricos.
+    \item \textbf{Construir flujos reproducibles} de limpieza de datos, tratamiento de nulos y \textit{outliers}, ingeniería de atributos financieros (\textit{WoE}, \textit{IV}) y validación cruzada en Python sin \textit{data leakage}.
+    \item \textbf{Seleccionar, optimizar e interpretar} modelos supervisados y no supervisados empleando selección robusta de variables (\textit{Mutual Information}, \textit{Boruta}), optimización bayesiana (\textit{Optuna}) e interpretabilidad (\textit{Permutation Importance}, \textit{SHAP}).
+    \item \textbf{Diagnosticar la estabilidad temporal} de modelos ante choques económicos mediante pruebas de \textit{Data Drift} (\textit{KS}, \textit{PSI}, \textit{MMD}) y entregar proyectos reproducibles bajo estructura modular en Git y reportes en Quarto/Jupyter.
+\end{enumerate}
+
+\silsection{IV. PROGRAMACIÓN DE CONTENIDOS}
+
+\unittitle{UNIDAD I: Fundamentos de Machine Learning, Ingeniería de Datos y Validación (Semanas 1 -- 4)}
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{longtable}{@{}c p{5.5cm} p{5.5cm} p{3.6cm}@{}}
+\toprule
+\textbf{Sem.} & \textbf{Teoría (2h)} & \textbf{Laboratorio en Python (2h)} & \textbf{Evaluación / Hito} \\
+\midrule
+\endhead
+\textbf{1} & Econometría ($\hat{\beta}$) vs. ML ($\hat{y}$). Sesgo--Varianza, sobreajuste y flujo reproducible. & Git/GitHub básico, estructura de carpetas y primeros \texttt{Pipelines} en Jupyter. & — \\
+\textbf{2} & Limpieza de datos y nulos: MCAR/MAR/MNAR, imputación simple vs. KNN/MICE, \textit{missingness flags} y \textit{data leakage}. & \texttt{ColumnTransformer} y \texttt{Pipelines} de imputación sobre datos económicos reales. & — \\
+\textbf{3} & \textit{Outliers} (IQR, MAD, \textit{Isolation Forest}), escalamiento robusto, codificación (\textit{One-Hot}, \textit{Target Encoding}), \textbf{Binning, WoE e IV}. & Cálculo de tablas WoE/IV en Python (\texttt{optbinning} / código propio) y tratamiento de \textit{outliers}. & — \\
+\textbf{4} & Validación cruzada (\textit{K-Fold} estratificado, \textit{Group K-Fold}). Métricas: RMSE/MAE, ROC-AUC, Gini, KS, PR-AUC, costos asimétricos y $\tau^*$. & Validación sin \textit{leakage} y cálculo del punto de corte óptimo $\tau^*$ por pérdida esperada. & \textbf{Lab 1 (Python):} Preprocesamiento, WoE/IV y \texttt{Pipelines}. \\
+\bottomrule
+\end{longtable}
+
+\unittitle{UNIDAD II: Regularización, Selección de Variables y Optimización (Semanas 5 -- 8)}
+\begin{longtable}{@{}c p{5.5cm} p{5.5cm} p{3.6cm}@{}}
+\toprule
+\textbf{Sem.} & \textbf{Teoría (2h)} & \textbf{Laboratorio en Python (2h)} & \textbf{Evaluación / Hito} \\
+\midrule
+\endhead
+\textbf{5} & Ridge ($L_2$), LASSO ($L_1$), Elastic Net; solución cerrada bajo $X'X=I_p$ y \textit{soft-thresholding}. \textbf{Regresión Logística / Scorecard con WoE.} & Estimación de un \textit{Credit Scorecard} logístico con WoE y comparación frente a Ridge/LASSO. & \textbf{Control de Lectura 1:} Capítulos combinados de bibliografía. \\
+\textbf{6} & Selección de variables: filtros (\textbf{IV}, \textbf{Mutual Information}), \textit{wrappers} (RFE), embebidos (LASSO) y \textbf{Boruta} (variables sombra). & Comparación práctica de IV, Mutual Information, LASSO y Boruta en base con ruido. & — \\
+\textbf{7} & Optimización de hiperparámetros: Grid Search, Random Search y \textbf{Optimización Bayesiana (Optuna)}. \textit{Nested Cross-Validation}. & Tuning de pipelines completos con \texttt{optuna} y migración hacia scripts modulares (\texttt{src/}). & \textbf{Lab 2 (Python):} Regularización, Boruta y Optuna. \\
+\textbf{8} & \textbf{EXAMEN PARCIAL} (Escrito a mano: conceptual/V-F, matemática aplicada y diagnóstico de salidas). & — & \textbf{Examen Parcial (EP)} \\
+\bottomrule
+\end{longtable}
+
+\unittitle{UNIDAD III: Modelos No Lineales, Ensambles, Interpretabilidad y Caso Bancario (Semanas 9 -- 12)}
+\begin{longtable}{@{}c p{5.5cm} p{5.5cm} p{3.6cm}@{}}
+\toprule
+\textbf{Sem.} & \textbf{Teoría (2h)} & \textbf{Laboratorio en Python (2h)} & \textbf{Evaluación / Hito} \\
+\midrule
+\endhead
+\textbf{9} & Árboles de Decisión (CART: Gini, Entropía, MSE, poda) y SVM (margen máximo, kernels RBF e intuición KKT). & Entrenamiento y poda de CART; comparación con SVM en fronteras no lineales. & — \\
+\textbf{10} & Ensambles: Bagging, \textbf{Random Forest} (error OOB) y panorama conceptual de \textbf{Boosting} (Gradient Boosting, XGBoost, LightGBM, CatBoost). & Comparación empírica de Random Forest vs. Boosting en Gini, KS y tiempo de cómputo. & — \\
+\textbf{11} & Interpretabilidad (XAI): \textbf{Permutation Importance} y \textbf{valores SHAP} (valor de Shapley). Calibración de probabilidades (PD). & Análisis global y local con \texttt{shap} (\textit{summary}, \textit{waterfall}) y curvas de calibración. & \textbf{Control de Lectura 2:} Capítulos combinados de bibliografía. \\
+\textbf{12} & \textbf{Caso Aplicado Integral en Banca y Finanzas:} arquitectura end-to-end de riesgo crediticio / \textit{churn} y corte por rentabilidad. & Taller guiado con estructura \textit{cookiecutter} / Git y reporte técnico en Quarto/Jupyter. & Avance obligatorio del Proyecto Integrador. \\
+\bottomrule
+\end{longtable}
+
+\unittitle{UNIDAD IV: Aprendizaje No Supervisado, Data Drift y Proyecto Integrador (Semanas 13 -- 16)}
+\begin{longtable}{@{}c p{5.5cm} p{5.5cm} p{3.6cm}@{}}
+\toprule
+\textbf{Sem.} & \textbf{Teoría (2h)} & \textbf{Laboratorio en Python (2h)} & \textbf{Evaluación / Hito} \\
+\midrule
+\endhead
+\textbf{13} & No supervisado: \textbf{PCA} (índices socioeconómicos) y \textbf{Clustering} (K-Means, Jerárquico, DBSCAN; codo y Silueta). & Construcción de índice con PCA y segmentación de cartera de clientes/hogares. & — \\
+\textbf{14} & \textbf{Data Drift y Concept Drift:} estabilidad ante choques económicos. Pruebas \textbf{KS}, \textbf{PSI} (reglas de alerta en banca) y \textbf{MMD} multivariado. & Simulación de choque *out-of-time*: cálculo de KS, PSI y MMD y criterio de reentrenamiento. & \textbf{Lab 3 (Python):} Ensambles, SHAP, Clustering y Drift. \\
+\textbf{15} & Sustentación ejecutiva y defensa técnica de Proyectos Integradores. & Revisión de repositorios Git, reportes Quarto/Jupyter (y dashboard opcional en Streamlit). & \textbf{Proyecto Integrador (PI)} \\
+\textbf{16} & \textbf{EXAMEN FINAL} (Escrito a mano: conceptual/V-F, matemática aplicada y diagnóstico de salidas). & — & \textbf{Examen Final (EF)} \\
+\bottomrule
+\end{longtable}
+
+\normalsize
+\silsection{V. ESTRATEGIA METODOLÓGICA Y EVALUACIÓN}
+Las sesiones teóricas (2h/semana) priorizan la intuición estadística y económica con derivaciones esenciales; los laboratorios (2h/semana) inician en \textbf{Jupyter Notebooks} para facilitar la curva de aprendizaje en Python y evolucionan progresivamente hacia proyectos modulares con \textbf{Git / Cookiecutter} y reportes reproducibles en \textbf{Quarto} (con opción de prototipo en \textbf{Streamlit} en el Proyecto Integrador).
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{tabular}{@{}p{3.6cm}cp{1.4cm}p{9.2cm}@{}}
+\toprule
+\textbf{Componente} & \textbf{Sigla} & \textbf{Peso} & \textbf{Detalle} \\
+\midrule
+Examen Parcial & EP & 25\% & Escrito a mano (Sem. 8): conceptual/V-F (30\%), matemática (40\%) y diagnóstico de salidas (30\%). \\
+Examen Final & EF & 25\% & Escrito a mano (Sem. 16): misma estructura, Unidades III y IV. \\
+Evaluación Continua & EC & 25\% & 3 Laboratorios de código en Python (15\%, 5\% c/u) + 2 Controles de Lectura de capítulos combinados (10\%, 5\% c/u). \\
+Proyecto Integrador & PI & 25\% & Repositorio estructurado en Git + reporte Quarto/Jupyter + sustentación (Sem. 15). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+    \text{Promedio Final} = 0.25\,\text{EP} + 0.25\,\text{EF} + 0.25\,\text{EC} + 0.25\,\text{PI}
+\]
+
+\silsection{VI. BIBLIOGRAFÍA}
+\small
+\textbf{Bibliografía Básica}
+\begin{enumerate}[leftmargin=1.6em, itemsep=2pt]
+    \item James, G., Witten, D., Hastie, T., Tibshirani, R., \& Taylor, J. (2023). \textit{An Introduction to Statistical Learning: with Applications in Python (ISLP)}. Springer.
+    \item Géron, A. (2022). \textit{Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow} (3.\textsuperscript{a} ed., Parte I). O'Reilly Media.
+    \item Kuhn, M., \& Johnson, K. (2019). \textit{Feature Engineering and Selection: A Practical Approach for Predictive Models}. CRC Press.
+    \item Hastie, T., Tibshirani, R., \& Friedman, J. (2009). \textit{The Elements of Statistical Learning} (2.\textsuperscript{a} ed.). Springer.
+\end{enumerate}
+
+\textbf{Bibliografía Complementaria y Aplicada}
+\begin{enumerate}[leftmargin=1.6em, itemsep=2pt, start=5]
+    \item Mullainathan, S., \& Spiess, J. (2017). Machine Learning: An Applied Econometric Approach. \textit{Journal of Economic Perspectives}, 31(2), 87--106.
+    \item Siddiqi, N. (2017). \textit{Intelligent Credit Scoring: Building and Implementing Better Credit Risk Scorecards} (2.\textsuperscript{a} ed.). Wiley.
+    \item Molnar, C. (2024). \textit{Interpretable Machine Learning: A Guide for Making Black Box Models Explainable} (2.\textsuperscript{a} ed.).
+    \item Kursa, M. B., \& Rudnicki, W. R. (2010). Feature Selection with the Boruta Package. \textit{Journal of Statistical Software}, 36(11), 1--13.
+    \item Gretton, A., Borgwardt, K. M., Rasch, M. J., Schölkopf, B., \& Smola, A. (2012). A Kernel Two-Sample Test. \textit{Journal of Machine Learning Research}, 13, 723--773.
+\end{enumerate}
+
+\end{document}

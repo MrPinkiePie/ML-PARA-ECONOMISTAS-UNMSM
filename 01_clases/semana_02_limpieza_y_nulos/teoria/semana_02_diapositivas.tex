@@ -1,0 +1,163 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{90, 105, 125}
+\definecolor{softbg}{RGB}{246, 247, 250}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=unmsmred, fg=white}
+\setbeamercolor{palette secondary}{bg=navy, fg=white}
+\setbeamercolor{palette tertiary}{bg=navy, fg=white}
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{block title}{bg=navy, fg=white}
+\setbeamercolor{block body}{bg=softbg, fg=black}
+\setbeamercolor{block title alerted}{bg=unmsmred, fg=white}
+\setbeamercolor{block body alerted}{bg=softbg, fg=black}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Semana 2: Limpieza y Nulos]{Semana 2: Limpieza de Datos Económicos\\y Tratamiento de Valores Nulos}
+\subtitle{Machine Learning para Economistas -- VII Ciclo}
+\author[M. Aguirre]{Mauricio Aguirre Stornaiuolo}
+\institute[FCE -- UNMSM]{Facultad de Ciencias Económicas\\Universidad Nacional Mayor de San Marcos}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Objetivos de la Sesión}
+    \begin{enumerate}
+        \item Identificar los tres mecanismos estadísticos de ausencia de datos (\textbf{MCAR, MAR y MNAR}) en encuestas y registros bancarios.
+        \item Comparar estrategias de imputación univariada y multivariada (\textbf{KNN}, \textbf{MICE / \texttt{IterativeImputer}}) y el uso de indicadores de ausencia.
+        \item Implementar transformaciones limpias con \texttt{ColumnTransformer} y \texttt{Pipeline} sin cometer \textbf{\textit{data leakage}}.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Lectura de referencia}
+        Kuhn \& Johnson (2019), \textit{Feature Engineering and Selection}, Cap. 8; Géron (2022), Cap. 2.
+    \end{block}
+\end{frame}
+
+\begin{frame}{¿Por qué el Tratamiento de Nulos es Crítico en Economía?}
+    En bases reales (ENAHO, centrales de riesgo, registros de créditos) los datos faltantes \textbf{no son un accidente menor}:
+    \begin{itemize}
+        \item Los modelos lineales, SVM y PCA en \texttt{scikit-learn} fallan ante valores \texttt{NaN}.
+        \item Eliminar filas (\texttt{dropna()}) puede destruir el 40\%--60\% de la muestra y generar \textbf{sesgo de selección}.
+        \item En finanzas y banca, \textbf{el hecho mismo de que falte un dato puede contener señal predictiva} (ej. cliente sin historial crediticio o que omite declarar ingresos).
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Taxonomía de Rubin: MCAR, MAR y MNAR}
+    Sea $M$ la matriz indicadora de valores faltantes ($M_{ij}=1$ si falta $X_{ij}$):
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \small
+        \begin{tabular}{@{}p{2.2cm}p{4.8cm}p{6.0cm}@{}}
+            \toprule
+            \textbf{Mecanismo} & \textbf{Definición probabilística} & \textbf{Ejemplo económico / bancario} \\
+            \midrule
+            \textbf{MCAR} & $P(M \mid X_{\text{obs}}, X_{\text{mis}}) = P(M)$ & Error aleatorio de digitación o caída puntual del servidor. \\
+            \textbf{MAR} & $P(M \mid X_{\text{obs}}, X_{\text{mis}}) = P(M \mid X_{\text{obs}})$ & Clientes jóvenes reportan menos patrimonio, pero la edad sí se observa. \\
+            \textbf{MNAR} & Depende del propio valor faltante $X_{\text{mis}}$ & Hogares de ingresos muy altos (o muy informales) omiten declarar su ingreso. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Estrategias de Imputación Univariada}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Variables numéricas:}
+            \begin{itemize}
+                \item \textbf{Media:} sensible a \textit{outliers} (mala idea para ingresos o saldos).
+                \item \textbf{Mediana:} robusta a colas pesadas; excelente \textit{baseline}.
+                \item \textbf{Valor constante:} útil si representa ``no aplica'' (ej. 0 tarjetas).
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Variables categóricas:}
+            \begin{itemize}
+                \item \textbf{Moda} (categoría más frecuente).
+                \item \textbf{Categoría explícita} \texttt{"Desconocido"} o \texttt{"Sin\_Registro"}: preserva señal si es MAR/MNAR.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{8pt}
+    \begin{alertblock}{Limitación}
+        La imputación univariada reduce artificialmente la varianza de la variable y atenúa sus correlaciones con el resto de covariables.
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Imputación Multivariada: KNN y MICE}
+    Cuando el mecanismo es \textbf{MAR}, podemos predecir el valor faltante usando el resto de covariables observadas:
+    \begin{itemize}
+        \item \textbf{KNN Imputer:} busca los $k$ vecinos más cercanos en las variables observadas y promedia sus valores.
+        \begin{itemize}
+            \item Requiere \textbf{escalar} previamente las variables. Costoso si $n$ es muy grande.
+        \end{itemize}
+        \item \textbf{MICE (\texttt{IterativeImputer}):} modela cada variable con nulos en función de las demás mediante iteraciones sucesivas (regresión Ridge, árboles, etc.).
+        \begin{itemize}
+            \item Preserva mejor las correlaciones multivariadas entre variables económicas.
+        \end{itemize}
+    \end{itemize}
+    \vspace{6pt}
+    \begin{block}{Indicador de Ausencia (\texttt{add\_indicator=True})}
+        Añadir una columna binaria $I(X_j \text{ es nulo})$ permite al modelo aprovechar información de ausencia bajo \textbf{MNAR} (ej. falta de historial en centrales de riesgo).
+    \end{block}
+\end{frame}
+
+\begin{frame}{El Pecado Capital: \textit{Data Leakage} al Imputar}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Incorrecto (con fuga de datos)}
+                \begin{enumerate}
+                    \item Calcular la mediana usando \textbf{toda} la base.
+                    \item Imputar toda la base.
+                    \item Recién dividir en \textit{Train} y \textit{Test}.
+                \end{enumerate}
+                $\Rightarrow$ Información del \textit{Test} contaminó el entrenamiento.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Correcto (sin fuga de datos)}
+                \begin{enumerate}
+                    \item Dividir primero en \textit{Train} y \textit{Test}.
+                    \item Ajustar el imputador (\texttt{.fit}) \textbf{solo en Train}.
+                    \item Aplicar (\texttt{.transform}) a \textit{Train} y \textit{Test}.
+                \end{enumerate}
+                $\Rightarrow$ En CV, esto se hace dentro de cada \textit{fold} vía \texttt{Pipeline}.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Arquitectura Limpia: \texttt{ColumnTransformer} + \texttt{Pipeline}}
+    En datos económicos reales mezclamos variables numéricas y categóricas:
+    \begin{itemize}
+        \item \textbf{Rama numérica:} \texttt{SimpleImputer(strategy="median", add\_indicator=True)} $\rightarrow$ \texttt{StandardScaler()}.
+        \item \textbf{Rama categórica:} \texttt{SimpleImputer(strategy="constant", fill\_value="Desconocido")} $\rightarrow$ \texttt{OneHotEncoder(handle\_unknown="ignore")}.
+        \item Ambas ramas se unen con \texttt{ColumnTransformer} y se encadenan con el estimador final dentro de un único \texttt{Pipeline}.
+    \end{itemize}
+    \vspace{6pt}
+    \begin{block}{Laboratorio de hoy (\texttt{lab\_02\_limpieza\_y\_nulos.ipynb})}
+        \begin{itemize}
+            \item Auditar patrones de nulos en una base de riesgo crediticio.
+            \item Comparar Mediana vs. KNN vs. MICE (\texttt{IterativeImputer}) + indicador de ausencia.
+            \item Medir empíricamente el sesgo optimista que produce el \textit{data leakage}.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\end{document}

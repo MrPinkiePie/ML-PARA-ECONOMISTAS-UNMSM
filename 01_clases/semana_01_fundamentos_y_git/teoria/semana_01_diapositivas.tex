@@ -1,0 +1,198 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+% Paleta institucional UNMSM + sobriedad académica
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{90, 105, 125}
+\definecolor{softbg}{RGB}{246, 247, 250}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=unmsmred, fg=white}
+\setbeamercolor{palette secondary}{bg=navy, fg=white}
+\setbeamercolor{palette tertiary}{bg=navy, fg=white}
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{block title}{bg=navy, fg=white}
+\setbeamercolor{block body}{bg=softbg, fg=black}
+\setbeamercolor{block title alerted}{bg=unmsmred, fg=white}
+\setbeamercolor{block body alerted}{bg=softbg, fg=black}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Semana 1: Fundamentos y Git]{Semana 1: Econometría vs. Machine Learning,\\Sesgo--Varianza y Flujo Reproducible}
+\subtitle{Machine Learning para Economistas -- VII Ciclo}
+\author[M. Aguirre]{Mauricio Aguirre Stornaiuolo}
+\institute[FCE -- UNMSM]{Facultad de Ciencias Económicas\\Universidad Nacional Mayor de San Marcos}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Objetivos de la Sesión}
+    \begin{enumerate}
+        \item Distinguir con rigor el paradigma de la \textbf{econometría clásica} ($\hat{\beta}$) frente al \textbf{Machine Learning} ($\hat{y}$).
+        \item Comprender y derivar la \textbf{descomposición Sesgo--Varianza} y el fenómeno de sobreajuste (\textit{overfitting}).
+        \item Adoptar desde el día 1 un flujo de trabajo reproducible en ciencia de datos: \textbf{Git/GitHub}, estructura de carpetas y \texttt{Pipelines} en \texttt{scikit-learn}.
+    \end{enumerate}
+    \vspace{8pt}
+    \begin{block}{Lectura de referencia}
+        James et al. (2023), \textit{ISLP}, Cap. 2; Mullainathan \& Spiess (2017), \textit{JEP}.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Dos Preguntas, Dos Paradigmas: $\hat{\beta}$ vs. $\hat{y}$}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.3}
+        \small
+        \begin{tabular}{@{}p{3.4cm}p{4.8cm}p{4.8cm}@{}}
+            \toprule
+            \textbf{Dimensión} & \textbf{Econometría Clásica ($\hat{\beta}$)} & \textbf{Machine Learning ($\hat{y}$)} \\
+            \midrule
+            Objetivo central & Inferencia causal / parámetros estructurales & Precisión predictiva fuera de muestra \\
+            Criterio de éxito & Insesgamiento, consistencia, errores estándar válidos & Minimizar error de predicción ($MSE$, $AUC$, $Gini$) \\
+            Regularización & Rara (introduce sesgo en $\hat{\beta}$) & Esencial (reduce varianza de $\hat{y}$) \\
+            Evaluación & Pruebas $t$, $F$, $R^2$ dentro de muestra & Validación cruzada y conjunto \textit{test} \\
+            Ejemplos en economía & Efecto de un subsidio en pobreza & Probabilidad de default (PD), fuga de clientes \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \vspace{4pt}
+    \small\textit{Idea clave (Mullainathan \& Spiess, 2017):} muchos problemas de política pública y banca son \textbf{problemas de predicción} (``¿a qué cliente prestar?'', ``¿qué hogar focalizar?'').
+\end{frame}
+
+\begin{frame}{El Problema de Aprendizaje Supervisado}
+    Suponemos que los datos provienen del proceso generador:
+    \[
+        Y = f(X) + \varepsilon, \qquad \mathbb{E}[\varepsilon \mid X] = 0, \quad \text{Var}(\varepsilon \mid X) = \sigma_\varepsilon^2.
+    \]
+    \begin{itemize}
+        \item $f(X) = \mathbb{E}[Y \mid X]$ es la función verdadera desconocida (señal).
+        \item $\varepsilon$ es el error irreducible (ruido no capturado por $X$).
+        \item Con una muestra de entrenamiento $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^n$, construimos un estimador $\hat{f}$ para predecir $Y_0$ en una nueva observación $x_0 \notin \mathcal{D}$.
+    \end{itemize}
+    \vspace{6pt}
+    \begin{block}{Regresión vs. Clasificación}
+        \begin{itemize}
+            \item \textbf{Regresión:} $Y \in \mathbb{R}$ (ingreso del hogar, severidad de pérdida LGD).
+            \item \textbf{Clasificación:} $Y \in \{0, 1\}$ (incumplimiento crediticio / mora, fuga de cliente).
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Descomposición Sesgo--Varianza}
+    Para una nueva observación $(x_0, Y_0)$ independiente de la muestra de entrenamiento $\mathcal{D}$:
+    \[
+        \mathbb{E}\!\left[\big(Y_0 - \hat{f}(x_0)\big)^2\right]
+        = \underbrace{\sigma_\varepsilon^2}_{\text{Error irreducible}}
+        + \underbrace{\Big(\mathbb{E}[\hat{f}(x_0)] - f(x_0)\Big)^2}_{\text{Sesgo}^2}
+        + \underbrace{\text{Var}\!\left(\hat{f}(x_0)\right)}_{\text{Varianza}}.
+    \]
+    \vspace{4pt}
+    \begin{itemize}
+        \item \textbf{Sesgo:} error sistemático por usar un modelo demasiado simple para aproximar $f(X)$ (\textit{underfitting}).
+        \item \textbf{Varianza:} sensibilidad de $\hat{f}$ ante cambios en la muestra de entrenamiento (\textit{overfitting}).
+        \item \textbf{Trade-off:} aumentar la flexibilidad del modelo reduce el sesgo pero dispara la varianza.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{¿Por qué salimos de Gauss--Markov?}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Enfoque Gauss--Markov (MCO)}
+                \begin{itemize}
+                    \item Exige $\text{Sesgo}(\hat{\beta}) = 0$.
+                    \item Cuando $p$ es grande respecto a $n$ o hay colinealidad, $\text{Var}(\hat{\beta}) = \sigma^2(X'X)^{-1}$ explota.
+                    \item Excelente ajuste en entrenamiento ($R^2 \to 1$), pésima predicción en nuevos clientes.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Enfoque Machine Learning}
+                \begin{itemize}
+                    \item Acepta introducir un \textbf{sesgo controlado}.
+                    \item A cambio logra una \textbf{reducción drástica de la varianza}.
+                    \item Resultado: menor $MSE$ fuera de muestra ($\hat{y}$ más preciso).
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Subajuste vs. Sobreajuste en la Práctica}
+    \begin{itemize}
+        \item \textbf{Subajuste (\textit{Underfitting}):} error alto en entrenamiento \textbf{y} error alto en validación. El modelo no captura relaciones no lineales relevantes.
+        \item \textbf{Sobreajuste (\textit{Overfitting}):} error muy bajo en entrenamiento, pero error alto en validación. El modelo memorizó el ruido $\varepsilon$ de la muestra.
+        \item \textbf{Regla de oro:} \textit{nunca} juzgues un modelo por su desempeño dentro de la muestra de entrenamiento.
+    \end{itemize}
+    \vspace{6pt}
+    \begin{block}{Anatomía de un experimento limpio}
+        \begin{enumerate}
+            \item Separar inmediatamente \textbf{Train} y \textbf{Test} (el \textit{Test} se guarda bajo llave hasta el final).
+            \item Toda transformación (imputar, escalar, codificar) se ajusta (\texttt{.fit}) \textbf{solo en Train}.
+            \item Empaquetar pasos en un \texttt{Pipeline} de \texttt{scikit-learn}.
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Ingeniería de Software Básica para Economistas: Git}
+    ¿Por qué aprender \textbf{Git} en un curso de Economía?
+    \begin{itemize}
+        \item Evita archivos tipo \texttt{modelo\_final\_v3\_definitivo\_ahora\_si.ipynb}.
+        \item Garantiza \textbf{trazabilidad y reproducibilidad} (exigencia regulatoria en banca y ciencia abierta en economía).
+        \item Permite trabajar en equipo sin pisar el código de tus compañeros.
+    \end{itemize}
+    \vspace{6pt}
+    \begin{block}{Ciclo mínimo de trabajo en Git}
+        \texttt{git status} $\rightarrow$ \texttt{git add <archivo>} $\rightarrow$ \texttt{git commit -m "mensaje claro"} $\rightarrow$ \texttt{git push}
+    \end{block}
+\end{frame}
+
+\begin{frame}{De Jupyter Notebooks a Estructura Profesional (Cookiecutter)}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Semanas 1--6 (Curva de aprendizaje):}
+            \begin{itemize}
+                \item Notebooks en \textbf{Jupyter} ordenados y comentados.
+                \item Foco en entender la matemática, los datos y los \texttt{Pipelines}.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Semanas 7--15 (Proyecto Integrador):}
+            \begin{itemize}
+                \item Estructura modular tipo \textit{Cookiecutter}:
+                \texttt{data/}, \texttt{src/}, \texttt{notebooks/}, \texttt{requirements.txt}, \texttt{.gitignore}, \texttt{README.md}.
+                \item Reportes reproducibles en \textbf{Quarto / Jupyter}.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Resumen y Actividad de Laboratorio}
+    \textbf{Ideas para llevarse hoy:}
+    \begin{enumerate}
+        \item En ML optimizamos $\hat{y}$ fuera de muestra, no insesgamiento de $\hat{\beta}$.
+        \item El error total se descompone en $\sigma_\varepsilon^2 + \text{Sesgo}^2 + \text{Varianza}$.
+        \item Git + \texttt{Pipelines} evitan el caos y el \textit{data leakage} desde el inicio.
+    \end{enumerate}
+    \vspace{8pt}
+    \begin{block}{Laboratorio de hoy (\texttt{lab\_01\_fundamentos\_pipelines.ipynb})}
+        \begin{itemize}
+            \item Simular visualmente el trade-off Sesgo--Varianza en Python.
+            \item Construir nuestro primer \texttt{Pipeline} en \texttt{scikit-learn}.
+            \item Crear el primer repositorio Git con \texttt{.gitignore} y \texttt{README.md}.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\end{document}
