@@ -237,29 +237,48 @@
 \end{frame}
 
 \begin{frame}{Punto de Corte Óptimo ($\tau^*$) bajo Costos Asimétricos}
-    \small
-    \setlength{\abovedisplayskip}{4pt}
-    \setlength{\belowdisplayskip}{4pt}
-    Para un solicitante $x$, el modelo estima $p = \mathbb{P}(Y=1 \mid x)$ (prob. de ser malo) y $1-p$ (prob. de ser bueno). Los aciertos (VP, VN) tienen costo de error $0$:
-    \begin{itemize}
-        \setlength{\itemsep}{2pt}
-        \item \textbf{Si decidimos Rechazar ($\hat{Y}=1$):} solo perdemos $c_{\text{FP}}$ si resulta ser bueno (prob. $1-p$):
-        \[
-            \mathbb{E}[\text{Pérdida} \mid \text{Rechazar}] = p \cdot 0 + (1 - p)\,c_{\text{FP}} = (1 - p)\,c_{\text{FP}}.
-        \]
-        \item \textbf{Si decidimos Aprobar ($\hat{Y}=0$):} solo perdemos $c_{\text{FN}}$ si resulta ser malo (prob. $p$):
-        \[
-            \mathbb{E}[\text{Pérdida} \mid \text{Aprobar}] = (1 - p) \cdot 0 + p\,c_{\text{FN}} = p\,c_{\text{FN}}.
-        \]
-    \end{itemize}
-    \begin{block}{Regla de decisión óptima (minimizar pérdida esperada)}
-        Conviene \textbf{rechazar} cuando la pérdida esperada de rechazar es menor o igual a la de aprobar:
+    \footnotesize
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    Para un cliente $x$, el modelo estima $p = \mathbb{P}(Y=1\mid x)$ (prob. de ser malo) y $1-p$ (prob. de ser bueno):
+    \vspace{3pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{1. Si decides RECHAZAR ($\hat{Y}=1$)}
+                \begin{itemize}
+                    \setlength{\itemsep}{1pt}
+                    \item Prob. $p$: era malo (acertaste $\Rightarrow$ costo $0$).
+                    \item Prob. $1-p$: era bueno (error FP $\Rightarrow$ costo $c_{\text{FP}}$).
+                    \item \textbf{Pérdida esperada:}
+                    \[
+                        p\cdot 0 + (1-p)\,c_{\text{FP}} = (1-p)\,c_{\text{FP}}.
+                    \]
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{2. Si decides APROBAR ($\hat{Y}=0$)}
+                \begin{itemize}
+                    \setlength{\itemsep}{1pt}
+                    \item Prob. $1-p$: era bueno (acertaste $\Rightarrow$ costo $0$).
+                    \item Prob. $p$: era malo (error FN $\Rightarrow$ costo $c_{\text{FN}}$).
+                    \item \textbf{Pérdida esperada:}
+                    \[
+                        (1-p)\cdot 0 + p\,c_{\text{FN}} = p\,c_{\text{FN}}.
+                    \]
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    \vspace{4pt}
+    \begin{alertblock}{Regla de decisión óptima (minimizar pérdida esperada)}
+        Conviene \textbf{rechazar} cuando la pérdida esperada de rechazar es menor o igual que la de aprobar:
         \[
             (1 - p)\,c_{\text{FP}} \le p\,c_{\text{FN}}
             \;\iff\; c_{\text{FP}} \le p\,(c_{\text{FP}} + c_{\text{FN}})
             \;\iff\; p \ge \tau^* = \frac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}}.
         \]
-    \end{block}
+    \end{alertblock}
 \end{frame}
 
 \begin{frame}{Ejemplo Numérico Resuelto: Elección del Umbral Óptimo}
