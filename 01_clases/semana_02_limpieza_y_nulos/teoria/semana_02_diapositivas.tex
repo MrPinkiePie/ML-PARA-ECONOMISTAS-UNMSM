@@ -193,9 +193,9 @@
     \begin{enumerate}
         \setlength{\itemsep}{4pt}
         \item \textbf{Fuga en el preprocesamiento (\textit{Train--Test Leakage}):} calcular medias, medianas, escaladores o imputadores sobre \textbf{toda} la base antes de separar \textit{Train} y \textit{Test} (o fuera de cada \textit{fold} de CV).
-        \item \textbf{Fuga del objetivo (\textit{Target Leakage}):} incluir en $X$ información del \textbf{futuro} que es consecuencia de $Y$ y no existe al momento de predecir.
+        \item \textbf{Fuga del objetivo (\textit{Target Leakage}):} incluir en $X$ variables que se generan \textit{después} de que ocurre $Y$ (información del futuro).
         \begin{itemize}
-            \item \textit{Ejemplo:} queremos decidir \textbf{hoy} si aprobar un préstamo nuevo (predecir mora en 12 meses), pero entrenamos usando ``intereses moratorios cobrados'' o ``llamadas de cobranza'' de ese mismo préstamo histórico. En \textit{Test} logra 99\% de acierto, pero en ventanilla hoy ese dato no existe y el modelo fracasa.
+            \item \textit{Ejemplo:} en una base histórica de préstamos, quien ya cayó en mora registra \textbf{llamadas de cobranza} o \textbf{intereses moratorios}; si los usamos para entrenar, el modelo acierta casi el 100\%. Pero cuando llega un \textbf{cliente nuevo} a pedir un crédito hoy, esos datos aún no existen porque todavía ni se decide si otorgarle el préstamo $\Rightarrow$ el modelo falla en producción.
         \end{itemize}
     \end{enumerate}
 \end{frame}
