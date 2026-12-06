@@ -112,15 +112,16 @@
 
 \begin{frame}{Definición Formal e Intuitiva de Sesgo y Varianza}
     \[
-        \text{MSE}(x_0) = \sigma_\varepsilon^2 + \text{Sesgo}^2\!\left(\hat{f}(x_0)\right) + \text{Var}\!\left(\hat{f}(x_0)\right)
+        \text{MSE}_{\text{teórico}}(x_0) = \mathbb{E}\!\left[\big(Y_0 - \hat{f}(x_0)\big)^2\right] = \sigma_\varepsilon^2 + \text{Sesgo}^2\!\left(\hat{f}(x_0)\right) + \text{Var}\!\left(\hat{f}(x_0)\right)
     \]
     \begin{block}{Sesgo: $\text{Sesgo}\!\left(\hat{f}(x_0)\right) = \mathbb{E}\!\left[\hat{f}(x_0)\right] - f(x_0)$}
-        Mide cuánto se aleja la \textbf{predicción promedio} del modelo (si lo entrenáramos repetidamente sobre distintas muestras del mismo tamaño) respecto al valor real $f(x_0)$. Refleja el error sistemático por usar una aproximación demasiado simple (\textit{underfitting}).
+        Mide cuánto se aleja la \textbf{predicción promedio} del modelo (al entrenarlo en muchas muestras del mismo tamaño) respecto al valor real $f(x_0)$. Refleja simplificación excesiva (\textit{underfitting}).
     \end{block}
-    \vspace{4pt}
     \begin{block}{Varianza: $\text{Var}\!\left(\hat{f}(x_0)\right) = \mathbb{E}\!\left[\big(\hat{f}(x_0) - \mathbb{E}[\hat{f}(x_0)]\big)^2\right]$}
-        Mide la \textbf{dispersión o inestabilidad} de las predicciones $\hat{f}(x_0)$ alrededor de su propio promedio al cambiar la muestra de entrenamiento. Un modelo muy flexible se adapta tanto al ruido $\varepsilon_i$ que cambia drásticamente de una muestra a otra (\textit{overfitting}).
+        Mide la \textbf{dispersión o inestabilidad} de $\hat{f}(x_0)$ alrededor de su propio promedio al cambiar la muestra de entrenamiento (\textit{overfitting}).
     \end{block}
+    \vspace{2pt}
+    \footnotesize\textbf{Nota (MSE teórico vs. empírico):} Aquí \textit{Mean} refiere al valor esperado poblacional $\mathbb{E}[\cdot]$. En la práctica lo estimamos con el \textbf{MSE empírico} sobre $n$ datos de prueba: $\widehat{\text{MSE}}_{\text{test}} = \frac{1}{n}\sum_{i=1}^n (y_i - \hat{f}(x_i))^2$.
 \end{frame}
 
 \begin{frame}{El Gráfico Clásico del Trade-off Sesgo--Varianza}
@@ -131,24 +132,24 @@
 
 \begin{frame}{¿Por qué el Error de Entrenamiento Siempre Baja y el de Test No?}
     \begin{block}{1. Demostración en Entrenamiento (Modelos Anidados)}
-        Si aumentamos la complejidad pasando de una clase de modelos $\mathcal{F}_1$ a otra más flexible $\mathcal{F}_2$ tal que $\mathcal{F}_1 \subset \mathcal{F}_2$ (ej. agregar más variables o subir el grado del polinomio), el mínimo sobre un conjunto más grande \textbf{nunca puede ser mayor}:
+        Si una familia más flexible $\mathcal{F}_2$ contiene a $\mathcal{F}_1$ ($\mathcal{F}_1 \subset \mathcal{F}_2$), minimizar en un conjunto más grande \textbf{nunca puede dar un mínimo mayor}:
         \[
             \mathcal{F}_1 \subset \mathcal{F}_2 \implies
             \min_{f \in \mathcal{F}_2} \frac{1}{n}\sum_{i=1}^n \big(y_i - f(x_i)\big)^2
             \;\le\;
             \min_{f \in \mathcal{F}_1} \frac{1}{n}\sum_{i=1}^n \big(y_i - f(x_i)\big)^2.
         \]
-        \small En el extremo, un modelo suficientemente flexible interpola los datos ($\text{MSE}_{\text{train}} \to 0$) memorizando el ruido $\varepsilon_i$.
+        \footnotesize\textbf{Ejemplo:} toda recta ($\beta_0 + \beta_1 x$) es una parábola ($\beta_0 + \beta_1 x + \beta_2 x^2$) con $\beta_2 = 0$. En el peor caso, la parábola elige $\beta_2 = 0$ y empata a la recta (igual que agregar variables en MCO nunca reduce el $R^2$ de entrenamiento).
     \end{block}
-    \vspace{4pt}
+    \vspace{2pt}
     \begin{alertblock}{2. Comportamiento en Prueba (Test): Forma de ``U''}
-        En una observación nueva $(x_0, Y_0)$, el ruido $\varepsilon_0$ es \textbf{independiente} del ruido memorizado en entrenamiento. Al aumentar la complejidad $c$:
+        En datos nuevos $(x_0, Y_0)$, el ruido $\varepsilon_0$ es independiente del ruido memorizado en entrenamiento. Al crecer la complejidad $c$:
         \[
             \frac{\partial\,\text{MSE}_{\text{test}}}{\partial c}
             = \underbrace{\frac{\partial\,\text{Sesgo}^2}{\partial c}}_{<\,0}
             + \underbrace{\frac{\partial\,\text{Var}}{\partial c}}_{>\,0}.
         \]
-        Al inicio domina la caída del sesgo ($\text{MSE}_{\text{test}}$ baja); pasado el punto óptimo, el alza en varianza supera la caída del sesgo ($\left|\Delta\,\text{Sesgo}^2\right| < \Delta\,\text{Var}$) y el error en Test crece.
+        \footnotesize Pasado el punto óptimo, el aumento en varianza supera la caída del sesgo ($\left|\Delta\,\text{Sesgo}^2\right| < \Delta\,\text{Var}$) y el error en Test sube.
     \end{alertblock}
 \end{frame}
 
