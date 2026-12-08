@@ -41,7 +41,7 @@
     \begin{enumerate}
         \item Comprender a fondo los tres mecanismos estadísticos de ausencia de datos (\textbf{MCAR, MAR y MNAR}) en encuestas y registros bancarios.
         \item Dominar las estrategias de imputación univariada y multivariada (\textbf{KNN} y sus métricas de distancia, \textbf{MICE / \texttt{IterativeImputer}}) y el indicador de ausencia.
-        \item Comprender qué es el \textbf{\textit{Data Leakage}} y cómo prevenirlo usando \texttt{ColumnTransformer} y \texttt{Pipeline}.
+        \item Comprender qué es el \textbf{\textit{Data Leakage}} y cómo prevenirlo usando \texttt{Pipeline}.
     \end{enumerate}
     \vspace{6pt}
     \begin{block}{Lectura de referencia}
@@ -101,20 +101,22 @@
         \begin{column}{0.48\textwidth}
             \textbf{Variables numéricas:}
             \begin{itemize}
-                \item \textbf{Media:} sensible a \textit{outliers} (mala idea para ingresos o saldos).
-                \item \textbf{Mediana (\texttt{strategy="median"}):} robusta a colas pesadas; excelente punto de partida (\textit{baseline}).
-                \item \textbf{Valor constante:} útil si el nulo significa ``no aplica'' (ej. 0 tarjetas).
+                \setlength{\itemsep}{4pt}
+                \item \textbf{Media} (\texttt{strategy="mean"}).
+                \item \textbf{Mediana} (\texttt{strategy="median"}).
+                \item \textbf{Valor constante} (\texttt{strategy="constant"}).
             \end{itemize}
         \end{column}
         \begin{column}{0.48\textwidth}
             \textbf{Variables categóricas:}
             \begin{itemize}
-                \item \textbf{Moda (\texttt{strategy="most\_frequent"}):} categoría más común.
-                \item \textbf{Categoría explícita} \texttt{"Desconocido"} o \texttt{"Sin\_Registro"}: preserva la señal si la ausencia es MAR/MNAR.
+                \setlength{\itemsep}{4pt}
+                \item \textbf{Moda} (\texttt{strategy="most\_frequent"}).
+                \item \textbf{Categoría explícita} (ej. \texttt{"Desconocido"} o \texttt{"Sin\_Registro"}): crea una nueva categoría para los faltantes y preserva la señal bajo MAR/MNAR.
             \end{itemize}
         \end{column}
     \end{columns}
-    \vspace{8pt}
+    \vspace{10pt}
     \begin{alertblock}{Limitación principal}
         La imputación univariada ignora el resto de covariables (asigna el mismo ingreso mediano a un estudiante de 20 años y a un gerente de 55), reduce artificialmente la varianza y atenúa las correlaciones.
     \end{alertblock}
@@ -168,13 +170,13 @@
         \centering
         \renewcommand{\arraystretch}{1.35}
         \small
-        \begin{tabular}{@{}p{2.9cm}p{3.1cm}p{2.9cm}p{4.1cm}@{}}
+        \begin{tabular}{@{}p{3.2cm}p{3.6cm}p{5.8cm}@{}}
             \toprule
-            \textbf{Método} & \textbf{¿Usa otras variables?} & \textbf{Costo computacional} & \textbf{Mejor caso de uso} \\
+            \textbf{Método} & \textbf{¿Usa otras variables?} & \textbf{Mejor caso de uso} \\
             \midrule
-            \texttt{SimpleImputer} & No (univariado) & Muy rápido & \textit{Baseline} inicial / mecanismo MCAR \\
-            \texttt{KNNImputer} & Sí (por distancia) & Lento en $n$ grande ($O(n^2)$) & Tablas pequeñas o medianas, relaciones locales no lineales \\
-            \textbf{MICE (\texttt{Iterative})} & Sí (por regresiones) & Rápido y escalable & Bases económicas/bancarias con variables correlacionadas \\
+            \texttt{SimpleImputer} & No (univariado) & \textit{Baseline} inicial / mecanismo MCAR \\
+            \texttt{KNNImputer} & Sí (por distancia) & Tablas pequeñas o medianas, relaciones locales no lineales \\
+            \textbf{MICE (\texttt{Iterative})} & Sí (por regresiones) & Bases económicas/bancarias con variables correlacionadas \\
             \bottomrule
         \end{tabular}
     \end{table}
@@ -192,7 +194,7 @@
     \textbf{Dos formas más frecuentes en Economía y Banca:}
     \begin{enumerate}
         \setlength{\itemsep}{4pt}
-        \item \textbf{Fuga en el preprocesamiento (\textit{Train--Test Leakage}):} calcular medias, medianas, escaladores o imputadores sobre \textbf{toda} la base antes de separar \textit{Train} y \textit{Test} (o fuera de cada \textit{fold} de CV).
+        \item \textbf{Fuga en el preprocesamiento (\textit{Train--Test Leakage}):} calcular medias, medianas, escaladores o imputadores sobre \textbf{toda} la base antes de separar \textit{Train} y \textit{Test}.
         \item \textbf{Fuga del objetivo (\textit{Target Leakage}):} incluir en $X$ variables que se generan \textit{después} de que ocurre $Y$ (información del futuro).
         \begin{itemize}
             \item \textit{Ejemplo:} en una base histórica de préstamos, quien ya cayó en mora registra \textbf{llamadas de cobranza} o \textbf{intereses moratorios}; si los usamos para entrenar, el modelo acierta casi el 100\%. Pero cuando llega un \textbf{cliente nuevo} a pedir un crédito hoy, esos datos aún no existen porque todavía ni se decide si otorgarle el préstamo $\Rightarrow$ el modelo falla en producción.
@@ -227,37 +229,32 @@
 
 \begin{frame}{Otros Imputadores Especializados: Panorama Práctico}
     Más allá de \texttt{SimpleImputer}, \texttt{KNN} y \texttt{MICE}, existen enfoques específicos según la estructura de los datos:
-    \vspace{4pt}
+    \vspace{6pt}
     \small
     \begin{table}
         \centering
-        \renewcommand{\arraystretch}{1.28}
-        \begin{tabular}{@{}p{3.4cm}p{4.6cm}p{5.0cm}@{}}
+        \renewcommand{\arraystretch}{1.35}
+        \begin{tabular}{@{}p{4.3cm}p{8.4cm}@{}}
             \toprule
-            \textbf{Enfoque / Imputador} & \textbf{¿Cómo funciona?} & \textbf{¿Cuándo conviene usarlo?} \\
+            \textbf{Enfoque / Imputador} & \textbf{¿Cómo funciona?} \\
             \midrule
-            \textbf{Imputación por grupos} (\textit{Group-wise}) & Rellena con la mediana/moda dentro de cada estrato (ej. por región o sector CIIU). & Encuestas (ENAHO) y cartera bancaria con fuerte heterogeneidad entre segmentos. \\
-            \textbf{MissForest} (MICE con árboles) & Reemplaza la regresión lineal de MICE por un \textit{Random Forest}. & Relaciones fuertemente no lineales e interacciones complejas entre variables. \\
-            \textbf{Series de tiempo} (\texttt{ffill}, interpolación, Kalman) & Arrastra el último valor observado (\textit{Forward Fill}) o interpola en el tiempo. & Series macro (BCRP) o saldos mensuales. \textbf{Evitar \texttt{bfill}} (fuga del futuro). \\
-            \textbf{Manejo nativo} (XGBoost / LightGBM) & El árbol aprende automáticamente hacia qué rama enviar los \texttt{NaN}. & Modelos de \textit{Boosting} en producción con presencia de señal MNAR. \\
+            \textbf{Imputación por grupos} (\textit{Group-wise}) & Rellena con la mediana o moda dentro de cada estrato (ej. por región o sector económico CIIU). \\
+            \textbf{MissForest} (MICE con árboles) & Reemplaza la regresión lineal de MICE por un \textit{Random Forest} para capturar no linealidades. \\
+            \textbf{Series de tiempo} (\texttt{ffill}, interpolación, Kalman) & Arrastra el último valor observado (\textit{Forward Fill}) o interpola respetando el orden temporal (evitando \texttt{bfill}). \\
+            \textbf{Manejo nativo} (XGBoost / LightGBM) & El árbol aprende automáticamente hacia qué rama enviar los \texttt{NaN} durante el entrenamiento. \\
             \bottomrule
         \end{tabular}
     \end{table}
 \end{frame}
 
-\begin{frame}{Arquitectura Limpia: \texttt{ColumnTransformer} + \texttt{Pipeline}}
-    En datos económicos reales mezclamos variables numéricas y categóricas:
-    \begin{itemize}
-        \item \textbf{Rama numérica:} \texttt{SimpleImputer(strategy="median", add\_indicator=True)} $\rightarrow$ \texttt{StandardScaler()}.
-        \item \textbf{Rama categórica:} \texttt{SimpleImputer(strategy="constant", fill\_value="Desconocido")} $\rightarrow$ \texttt{OneHotEncoder(handle\_unknown="ignore")}.
-        \item Ambas ramas se unen con \texttt{ColumnTransformer} y se encadenan con el estimador final dentro de un único \texttt{Pipeline}.
-    \end{itemize}
-    \vspace{6pt}
+\begin{frame}{Actividad de Laboratorio}
     \begin{block}{Laboratorio de hoy (\texttt{lab\_02\_limpieza\_y\_nulos.ipynb})}
         \begin{itemize}
-            \item Auditar patrones de nulos en una base de riesgo crediticio.
+            \setlength{\itemsep}{6pt}
+            \item Auditar patrones de valores faltantes (MCAR, MAR y MNAR) en una cartera de riesgo crediticio.
+            \item Construir flujos limpios con \texttt{ColumnTransformer} y \texttt{Pipeline} (se explica paso a paso en código).
             \item Comparar Mediana vs. KNN vs. MICE (\texttt{IterativeImputer}) + indicador de ausencia.
-            \item Medir empíricamente el sesgo optimista que produce el \textit{data leakage}.
+            \item Comprobar en vivo el sesgo optimista que produce el \textit{Target Leakage}.
         \end{itemize}
     \end{block}
 \end{frame}
