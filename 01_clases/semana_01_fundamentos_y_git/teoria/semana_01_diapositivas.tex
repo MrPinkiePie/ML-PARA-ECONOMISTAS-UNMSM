@@ -212,62 +212,93 @@
     \end{block}
 \end{frame}
 
-\begin{frame}{Ingeniería de Software Básica para Economistas: Git}
-    Git permite llevar un historial auditable del proyecto, colaborar en equipo y evitar archivos tipo \texttt{modelo\_final\_v3\_definitivo.ipynb}.
-    \vspace{6pt}
-    \begin{table}
-        \centering
-        \renewcommand{\arraystretch}{1.28}
-        \small
-        \begin{tabular}{@{}p{3.4cm}p{9.6cm}@{}}
-            \toprule
-            \textbf{Comando} & \textbf{¿Qué hace exactamente?} \\
-            \midrule
-            \texttt{git status} & Inspecciona el estado actual del repositorio: lista archivos nuevos, modificados y los que ya están listos para guardarse. \\
-            \texttt{git add <archivo>} & Agrega los cambios seleccionados al área de preparación (\textit{staging area}) para incluirlos en el siguiente registro. \\
-            \texttt{git commit -m "..."} & Crea una ``fotografía'' permanente (\textit{commit}) en el historial \textbf{local} con un mensaje que explica qué cambió y por qué. \\
-            \texttt{git push} & Envía tus \textit{commits} locales al repositorio remoto (ej. GitHub) para respaldarlos y compartirlos con tu equipo. \\
-            \bottomrule
-        \end{tabular}
-    \end{table}
-\end{frame}
-
-\begin{frame}{Entornos Virtuales y Gestión de Dependencias (\texttt{requirements.txt})}
-    ¿Por qué no instalar librerías globalmente? Porque dos proyectos pueden requerir versiones distintas de \texttt{scikit-learn} o \texttt{pandas} y romperse mutuamente.
+\begin{frame}{¿Para qué Sirve Git? Un Escenario Real}
+    \begin{alertblock}{Imagina esta situación...}
+        Llevas 3 semanas programando tu modelo de tesis o del banco. Un día cambias una función clave, rompes todo el código o borras un archivo importante por error sin darte cuenta. \textbf{¿Qué harías?}
+    \end{alertblock}
     \vspace{4pt}
-    \begin{block}{Flujo reproducible al iniciar o clonar un proyecto}
-        \begin{enumerate}
-            \item \textbf{Crear un entorno virtual aislado:} \texttt{python -m venv env\_unmsm}
-            \item \textbf{Activarlo:}
-            \begin{itemize}
-                \item Windows (PowerShell): \texttt{env\_unmsm\textbackslash Scripts\textbackslash Activate.ps1}
-                \item Mac / Linux: \texttt{source env\_unmsm/bin/activate}
-            \end{itemize}
-            \item \textbf{Instalar dependencias exactas:} \texttt{pip install -r requirements.txt}
-        \end{enumerate}
-    \end{block}
-    \vspace{4pt}
-    \small\textbf{¿Qué hace \texttt{pip install -r requirements.txt}?} Lee el archivo de texto donde están listadas todas las librerías y versiones del curso (\texttt{pandas}, \texttt{scikit-learn}, \texttt{optuna}, \texttt{shap}, etc.) y las instala automáticamente en tu entorno virtual para que el código corra igual en cualquier computadora.
-\end{frame}
-
-\begin{frame}{De Jupyter Notebooks a Estructura Profesional (Cookiecutter)}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
-            \textbf{Semanas 1--6 (Curva de aprendizaje):}
+            \textbf{Sin Git:}
             \begin{itemize}
-                \item Notebooks en \textbf{Jupyter} ordenados y comentados.
-                \item Foco en entender la matemática, los datos y los \texttt{Pipelines}.
+                \setlength{\itemsep}{2pt}
+                \item Carpetas llenas de \texttt{modelo\_v1}, \texttt{modelo\_final}, \texttt{modelo\_FINAL\_ahora\_si}.
+                \item Imposible saber qué línea exacta se rompió ni volver atrás de forma segura.
             \end{itemize}
         \end{column}
         \begin{column}{0.48\textwidth}
-            \textbf{Semanas 7--15 (Proyecto Integrador):}
+            \textbf{Con Git (Control de Versiones):}
             \begin{itemize}
-                \item Estructura modular tipo \textit{Cookiecutter}:
-                \texttt{data/}, \texttt{src/}, \texttt{notebooks/}, \texttt{requirements.txt}, \texttt{.gitignore}, \texttt{README.md}.
-                \item Reportes reproducibles en \textbf{Quarto / Jupyter}.
+                \setlength{\itemsep}{2pt}
+                \item Funciona como una \textbf{máquina del tiempo} auditable: puedes restaurar cualquier versión anterior en segundos.
+                \item Permite trabajar en equipo sin pisarse los archivos y con respaldo en GitHub.
             \end{itemize}
         \end{column}
     \end{columns}
+\end{frame}
+
+\begin{frame}{Flujograma de los Comandos Básicos de Git}
+    \begin{center}
+        \includegraphics[width=0.96\textwidth]{fig_git_flow.pdf}
+    \end{center}
+    \vspace{2pt}
+    \footnotesize\textbf{Regla práctica:} cada vez que completes un avance lógico (ej. limpiar una tabla o terminar un gráfico), ejecuta \texttt{git status} $\rightarrow$ \texttt{git add .} $\rightarrow$ \texttt{git commit -m "avance"} $\rightarrow$ \texttt{git push}.
+\end{frame}
+
+\begin{frame}{\texttt{requirements.txt} y Entornos Virtuales (\texttt{env\_unmsm})}
+    \begin{block}{¿Qué es exactamente \texttt{requirements.txt}?}
+        Es un \textbf{archivo de texto plano} que lista todas las librerías de Python que usa tu proyecto junto con su versión exacta (ej. \texttt{scikit-learn>=1.4}, \texttt{pandas>=2.1}, \texttt{optbinning>=0.19}). Evita el clásico \textit{``en mi computadora sí corría''}.
+    \end{block}
+    \vspace{4pt}
+    \small
+    \textbf{¿Cómo se usa paso a paso en un nuevo entorno virtual?}
+    \begin{enumerate}
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Crear el entorno aislado:} \texttt{python -m venv env\_unmsm}
+        \item \textbf{Activarlo:}
+        Windows: \texttt{.\textbackslash env\_unmsm\textbackslash Scripts\textbackslash Activate.ps1} \quad|\quad Mac/Linux: \texttt{source env\_unmsm/bin/activate}
+        \item \textbf{Instalar todas las librerías del archivo:} \texttt{pip install -r requirements.txt}
+        \item \textbf{Registrar el kernel en Jupyter/IDE:} \texttt{python -m ipykernel install --user --name=env\_unmsm}
+    \end{enumerate}
+    \footnotesize\textit{Tip:} Si creas un proyecto propio desde cero, puedes generar tu archivo con \texttt{pip freeze > requirements.txt}.
+\end{frame}
+
+\begin{frame}{¿Por qué no Basta con un Jupyter Notebook en el Mundo Laboral?}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Fortalezas de Jupyter (\texttt{.ipynb})}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item Excelente para \textbf{explorar datos}, probar ideas rápido y combinar gráficos con texto.
+                    \item Ideal en las \textbf{Semanas 1--6} para aprender Python y \texttt{scikit-learn}.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Límites en el mundo laboral}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item \textbf{Baja reproducibilidad:} permite ejecutar celdas fuera de orden.
+                    \item Difícil de versionar en Git (formato JSON pesado) y \textbf{no se despliega a producción} en bancos o consultoras.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+    \vspace{6pt}
+    \small\textbf{Formatos de estructura de proyectos usados en la industria:}
+    \begin{itemize}
+        \setlength{\itemsep}{1pt}
+        \item \textbf{Estándar de paquete Python} (\texttt{src/} + \texttt{pyproject.toml}) y \textbf{Kedro / MLflow} (pipelines empresariales).
+        \item \textbf{Cookiecutter Data Science} (DrivenData): el estándar más adoptado en ciencia de datos porque separa limpiamente datos crudos, exploración, código modular y reportes.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Estructura Cookiecutter Data Science (Proyecto Integrador)}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{fig_cookiecutter.pdf}
+    \end{center}
+    \vspace{2pt}
+    \footnotesize\textbf{Principio clave:} los datos en \texttt{data/raw/} \textbf{nunca se modifican a mano}; todo el procesamiento vive en scripts reproducibles dentro de \texttt{src/} y los resultados finales se presentan en \texttt{reports/} (Quarto / Jupyter / Streamlit).
 \end{frame}
 
 \begin{frame}{Resumen y Actividad de Laboratorio}
