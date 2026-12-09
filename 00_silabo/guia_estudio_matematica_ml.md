@@ -27,17 +27,17 @@ Documento de referencia docente para afianzar la base matemática de los modelos
 * **Semana 6 (Selección de Variables: IV, Mutual Information, RFE, Boruta):**
   * *Kuhn & Johnson (2019)* Cap. 10–12 (filtros, wrappers y selección embebida).
   * *Kursa & Rudnicki (2010)* — Paper original de **Boruta** (*Journal of Statistical Software*, 36(11)).
-* **Semana 7 (Optimización de Hiperparámetros y Optuna):**
-  * *Akiba et al. (2019)* — Paper de **Optuna** (KDD) + intuición de *Tree-structured Parzen Estimator (TPE)*.
-
-### Unidad III — Modelos No Lineales, Ensambles e Interpretabilidad
-* **Semana 9 (CART y SVM):**
+* **Semana 7 (CART y SVM):**
   * *ESL* Sec. 9.2 (árboles CART: impureza de Gini, Entropía, pérdida cuadrática y poda *cost-complexity*).
   * *MML* Cap. 12 (**la mejor derivación paso a paso de SVM**: margen máximo, Lagrangiano, condiciones KKT y truco del kernel).
   * *ESL* Cap. 12 (complemento de *hinge loss* y SVM no separable).
-* **Semana 10 (Bagging, Random Forest y panorama de Boosting):**
+
+### Unidad III — Ensambles, Optimización e Interpretabilidad
+* **Semana 9 (Bagging, Random Forest y panorama de Boosting):**
   * *ISLP* Cap. 8.2 (Bagging, Random Forest, error OOB y Boosting).
   * *ESL* Cap. 15 (Random Forest) y Sec. 10.9–10.10 (Gradient Boosting como descenso de gradiente en espacio de funciones).
+* **Semana 10 (Optimización de Hiperparámetros y Optuna):**
+  * *Akiba et al. (2019)* — Paper de **Optuna** (KDD) + intuición de *Tree-structured Parzen Estimator (TPE)*.
 * **Semana 11 (Interpretabilidad: Permutation Importance y SHAP):**
   * *Molnar (2024)* — *Interpretable Machine Learning* ([christophm.github.io/interpretable-ml-book](https://christophm.github.io/interpretable-ml-book/)), capítulos de *Permutation Feature Importance* y *Shapley Values / SHAP*.
 

@@ -116,27 +116,27 @@ Al finalizar la asignatura, el estudiante será capaz de:
 \bottomrule
 \end{longtable}
 
-\unittitle{UNIDAD II: Regularización, Selección de Variables y Optimización (Semanas 5 -- 8)}
+\unittitle{UNIDAD II: Regularización, Selección de Variables y Modelos No Lineales Base (Semanas 5 -- 8)}
 \begin{longtable}{@{}c p{5.5cm} p{5.5cm} p{3.6cm}@{}}
 \toprule
 \textbf{Sem.} & \textbf{Teoría (2h)} & \textbf{Laboratorio en Python (2h)} & \textbf{Evaluación / Hito} \\
 \midrule
 \endhead
-\textbf{5} & Ridge ($L_2$), LASSO ($L_1$), Elastic Net; solución cerrada bajo $X'X=I_p$ y \textit{soft-thresholding}. \textbf{Regresión Logística / Scorecard con WoE.} & Estimación de un \textit{Credit Scorecard} logístico con WoE y comparación frente a Ridge/LASSO. & \textbf{Control de Lectura 1:} Capítulos combinados de bibliografía. \\
-\textbf{6} & Selección de variables: filtros (\textbf{IV}, \textbf{Mutual Information}), \textit{wrappers} (RFE), embebidos (LASSO) y \textbf{Boruta} (variables sombra). & Comparación práctica de IV, Mutual Information, LASSO y Boruta en base con ruido. & — \\
-\textbf{7} & Optimización de hiperparámetros: Grid Search, Random Search y \textbf{Optimización Bayesiana (Optuna)}. \textit{Nested Cross-Validation}. & Tuning de pipelines completos con \texttt{optuna} y migración hacia scripts modulares (\texttt{src/}). & \textbf{Lab 2 (Python):} Regularización, Boruta y Optuna. \\
+\textbf{5} & Repaso MCO, Ridge ($L_2$), LASSO ($L_1$), Elastic Net; solución cerrada bajo $X'X=I_p$ y \textit{soft-thresholding}. \textbf{Regresión Logística regularizada (\textit{Log-Loss}, MLE y \texttt{C}).} & Comparación MCO vs. Ridge/LASSO/Elastic Net, dashboard de $\lambda$ y Regresión Logística penalizada. & \textbf{Control de Lectura 1:} Capítulos combinados de bibliografía. \\
+\textbf{6} & Selección de variables: filtros (\textbf{IV}, \textbf{Mutual Information}), \textit{wrappers} (RFECV), embebidos (LASSO), MDI vs. \textit{Permutation} y \textbf{Boruta} (variables sombra). & Experimento no lineal (Spearman vs. MI) y comparación de MI, LASSO, RFECV y Boruta en cartera con ruido. & — \\
+\textbf{7} & \textbf{Árboles de Decisión (CART) y SVM:} Gini, Entropía, MSE, optimalidad en hojas ($L_2$/$L_1$), poda; margen máximo, kernels RBF e intuición KKT. & Entrenamiento y poda de CART; comparación con SVM sobre fronteras no lineales en clasificación financiera. & \textbf{Lab 2 (Python):} Regularización, Boruta/MI y CART/SVM. \\
 \textbf{8} & \textbf{EXAMEN PARCIAL} (Escrito a mano: conceptual/V-F, matemática aplicada y diagnóstico de salidas). & — & \textbf{Examen Parcial (EP)} \\
 \bottomrule
 \end{longtable}
 
-\unittitle{UNIDAD III: Modelos No Lineales, Ensambles, Interpretabilidad y Caso Bancario (Semanas 9 -- 12)}
+\unittitle{UNIDAD III: Ensambles, Optimización de Hiperparámetros, Interpretabilidad y Caso Bancario (Semanas 9 -- 12)}
 \begin{longtable}{@{}c p{5.5cm} p{5.5cm} p{3.6cm}@{}}
 \toprule
 \textbf{Sem.} & \textbf{Teoría (2h)} & \textbf{Laboratorio en Python (2h)} & \textbf{Evaluación / Hito} \\
 \midrule
 \endhead
-\textbf{9} & Árboles de Decisión (CART: Gini, Entropía, MSE, poda) y SVM (margen máximo, kernels RBF e intuición KKT). & Entrenamiento y poda de CART; comparación con SVM en fronteras no lineales. & — \\
-\textbf{10} & Ensambles: Bagging, \textbf{Random Forest} (error OOB) y panorama conceptual de \textbf{Boosting} (Gradient Boosting, XGBoost, LightGBM, CatBoost). & Comparación empírica de Random Forest vs. Boosting en Gini, KS y tiempo de cómputo. & — \\
+\textbf{9} & Ensambles: Bagging, \textbf{Random Forest} (error OOB) y panorama conceptual de \textbf{Boosting} (Gradient Boosting, XGBoost, LightGBM, CatBoost). & Comparación empírica de Random Forest vs. Boosting en Gini, KS y tiempo de cómputo. & — \\
+\textbf{10} & Optimización de hiperparámetros: Grid Search, Random Search y \textbf{Optimización Bayesiana (Optuna)}. \textit{Nested Cross-Validation}. & Tuning de pipelines con ensambles usando \texttt{optuna} y migración hacia scripts modulares (\texttt{src/}). & — \\
 \textbf{11} & Interpretabilidad (XAI): \textbf{Permutation Importance} y \textbf{valores SHAP} (valor de Shapley). Calibración de probabilidades (PD). & Análisis global y local con \texttt{shap} (\textit{summary}, \textit{waterfall}) y curvas de calibración. & \textbf{Control de Lectura 2:} Capítulos combinados de bibliografía. \\
 \textbf{12} & \textbf{Caso Aplicado Integral en Banca y Finanzas:} arquitectura end-to-end de riesgo crediticio / \textit{churn} y corte por rentabilidad. & Taller guiado con estructura \textit{cookiecutter} / Git y reporte técnico en Quarto/Jupyter. & Avance obligatorio del Proyecto Integrador. \\
 \bottomrule
