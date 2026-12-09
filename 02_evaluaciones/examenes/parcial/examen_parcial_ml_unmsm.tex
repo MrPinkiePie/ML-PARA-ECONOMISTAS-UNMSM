@@ -1,0 +1,182 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.1cm, top=2.2cm, bottom=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{80, 95, 115}
+\definecolor{lightgray}{RGB}{246, 247, 250}
+\definecolor{bordergray}{RGB}{205, 212, 222}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}\textsc{UNMSM -- Facultad de Ciencias Económicas}}
+\fancyhead[R]{\small\color{slate}Examen Parcial -- Machine Learning para Economistas}
+\fancyfoot[C]{\small\color{slate}Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newcommand{\examsection}[2]{%
+    \vspace{8pt}
+    {\noindent\large\bfseries\color{unmsmred}#1 \hfill \normalsize\color{slate}(#2)}
+    \vspace{2pt}
+    {\color{unmsmred}\hrule height 0.8pt}
+    \vspace{5pt}
+}
+
+\newcommand{\infobox}[1]{%
+    \noindent\fcolorbox{bordergray}{lightgray}{%
+        \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+            \vspace{4pt}#1\vspace{4pt}
+        \end{minipage}
+    }
+    \vspace{6pt}
+}
+
+\begin{document}
+\thispagestyle{empty}
+
+\begin{center}
+    {\large\bfseries\color{unmsmred} UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS}\\[2pt]
+    {\normalsize\bfseries FACULTAD DE CIENCIAS ECONÓMICAS -- ESCUELA PROFESIONAL DE ECONOMÍA}\\[5pt]
+    {\Large\bfseries\color{navy} EXAMEN PARCIAL: MACHINE LEARNING PARA ECONOMISTAS}
+\end{center}
+
+\vspace{3pt}
+\infobox{
+\begin{tabular}{@{}p{0.48\textwidth}p{0.48\textwidth}@{}}
+    \textbf{Ciclo:} VII Ciclo (Semanas 1 -- 7) & \textbf{Puntaje Total:} 20 puntos (100\%) \\
+    \textbf{Duración:} 120 minutos & \textbf{Material permitido:} Calculadora científica básica \\
+\end{tabular}
+\vspace{4pt}\hrule\vspace{4pt}
+\small\textbf{Apellidos y Nombres:} \hrulefill \quad \textbf{Código:} \underline{\hspace{3cm}}\\[3pt]
+\textbf{Instrucciones:} Responda con orden y claridad. En las preguntas de Verdadero/Falso, una respuesta sin sustento no recibe puntaje. En las preguntas matemáticas se evalúa tanto el desarrollo algebraico como la interpretación económica y estadística.
+}
+
+% =========================================================================
+% SECCIÓN I
+% =========================================================================
+\examsection{Sección I. Fundamentos Conceptuales y Diagnóstico}{5 puntos}
+
+\textbf{Pregunta 1. Verdadero o Falso con sustento breve} \hfill \textit{(3 puntos; 0.75 pts c/u)}
+
+Indique si cada afirmación es \textbf{Verdadera (V)} o \textbf{Falsa (F)} y justifique en máximo tres líneas:
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=3pt]
+    \item Si en una base bancaria el ingreso mensual falta bajo un mecanismo \textbf{MNAR}, aplicar \texttt{dropna()} únicamente reduce el tamaño muestral pero no introduce sesgo en la tasa de morosidad.
+    \item En \texttt{LogisticRegression(C=0.01)} de \texttt{scikit-learn}, el modelo aplica una penalización \textit{menor} (menos regularización) que con \texttt{C=100}.
+    \item Luego de transformar todas las variables continuas y categóricas a \textit{Weight of Evidence} (WoE), es obligatorio aplicar \texttt{StandardScaler} antes de estimar la Regresión Logística.
+    \item Cuando un mismo cliente registra múltiples créditos en la base histórica, usar \texttt{StratifiedKFold} aleatorio puede filtrar información del cliente entre entrenamiento y validación; corresponde usar \texttt{GroupKFold}.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 2. Diagnóstico de Selección de Variables} \hfill \textit{(2 puntos)}
+
+Un analista evalúa tres variables candidatas para predecir morosidad ($Y \in \{0, 1\}$) en \textit{Train} y obtiene:
+\begin{center}
+    \small
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Variable} & \textbf{Spearman con $Y$} & \textbf{Mutual Information (MI)} & \textbf{Boruta} \\
+        \midrule
+        \texttt{edad\_cliente} & $-0.02$ & $0.24$ & Confirmada \\
+        \texttt{monto\_cuota} & $+0.48$ & $0.31$ & Confirmada \\
+        \texttt{codigo\_sucursal\_azar} & $+0.01$ & $0.01$ & Rechazada \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1 pt)} Explique por qué \texttt{edad\_cliente} presenta una correlación de Spearman casi nula ($-0.02$) pero una Información Mutua alta ($0.24$) y fue confirmada por Boruta. ¿La eliminaría del modelo?
+    \item \textbf{(1 pt)} ¿Qué error metodológico cometería el analista si ejecutara Boruta sobre la base completa \textbf{antes} de dividir en \textit{Train} y \textit{Test}? ¿En qué dirección sesga la evaluación?
+\end{enumerate}
+
+% =========================================================================
+% SECCIÓN II
+% =========================================================================
+\examsection{Sección II. Ingeniería de Variables, Decisión Económica y Teoría}{7 puntos}
+
+\textbf{Pregunta 3. Cálculo de \textit{Weight of Evidence} (WoE) e \textit{Information Value} (IV)} \hfill \textit{(2.5 puntos)}
+
+En una cartera de $N = 500$ microcréditos ($N_0 = 400$ buenos pagadores y $N_1 = 100$ morosos), se discretizó el \textit{ratio deuda/ingreso} en 3 tramos:
+\begin{center}
+    \small
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Tramo de Ratio Deuda/Ingreso} & \textbf{Buenos ($N_{b,0}$)} & \textbf{Malos ($N_{b,1}$)} \\
+        \midrule
+        Bajo ($< 25\%$) & $160$ & $20$ \\
+        Medio ($25\% \text{ -- } 45\%$) & $160$ & $40$ \\
+        Alto ($> 45\%$) & $80$ & $40$ \\
+        \midrule
+        \textbf{Total} & \textbf{400} & \textbf{100} \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1.5 pts)} Calcule $\%\text{Buenos}_b$, $\%\text{Malos}_b$ y el $\text{WoE}_b = \ln(\%\text{Buenos}_b / \%\text{Malos}_b)$ para cada tramo.
+    \item \textbf{(1 pt)} Calcule el \textbf{Information Value (IV)} total de la variable y clasifique su poder predictivo según los umbrales de Siddiqi ($<0.02$, $0.02\text{--}0.10$, $0.10\text{--}0.30$, $0.30\text{--}0.50$, $>0.50$).
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 4. Umbral Óptimo ($\tau^*$) bajo Costos Asimétricos y \textit{Target Leakage}} \hfill \textit{(2.5 puntos)}
+
+Una entidad financiera estima que aprobar un crédito a un cliente moroso genera una pérdida esperada $c_{\text{FN}} = \text{S/ } 9{,}000$, mientras que rechazar a un buen cliente genera un costo de oportunidad $c_{\text{FP}} = \text{S/ } 3{,}000$.
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1.5 pts)} Derive el umbral de probabilidad óptimo $\tau^*$ que minimiza la pérdida económica esperada. Para un solicitante con $\hat{p} = 0.35$, compare la pérdida esperada de usar $\tau = 0.50$ frente a $\tau^*$ y calcule el ahorro en soles.
+    \item \textbf{(1 pt)} Explique por qué incluir la variable \texttt{llamadas\_cobranza} (registrada durante la vigencia de préstamos históricos) constituye un caso de \textit{Target Leakage} al evaluar nuevos solicitantes.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 5. Descomposición Sesgo--Varianza} \hfill \textit{(2 puntos)}
+
+Sea $Y_0 = f(x_0) + \varepsilon_0$ con $\mathbb{E}[\varepsilon_0] = 0$, $\text{Var}(\varepsilon_0) = \sigma_\varepsilon^2$ y $\varepsilon_0$ independiente de la muestra de entrenamiento $\mathcal{D}$.
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1.5 pts)} Demuestre algebraicamente que $\mathbb{E}\!\left[(Y_0 - \hat{f}(x_0))^2\right] = \sigma_\varepsilon^2 + \big(\mathbb{E}[\hat{f}(x_0)] - f(x_0)\big)^2 + \text{Var}(\hat{f}(x_0))$.
+    \item \textbf{(0.5 pts)} Explique en dos líneas por qué en Machine Learning aceptamos introducir sesgo deliberadamente a diferencia de la econometría clásica (Gauss--Markov).
+\end{enumerate}
+
+% =========================================================================
+% SECCIÓN III
+% =========================================================================
+\examsection{Sección III. Regularización, Árboles CART y SVM}{8 puntos}
+
+\textbf{Pregunta 6. Regularización Ridge ($L_2$) vs. LASSO ($L_1$)} \hfill \textit{(3 puntos)}
+
+Considere $y = X\beta + \varepsilon$ con $\varepsilon \sim (0, \sigma^2 I_n)$ y regresores ortonormales ($X'X = I_p$). El estimador Ridge minimiza $Q(\beta) = (y - X\beta)'(y - X\beta) + \lambda\beta'\beta$ con $\lambda \ge 0$.
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1 pt)} Derive la CPO respecto a $\beta$ y demuestre que bajo $X'X = I_p$ se cumple $\hat{\beta}_j^{\text{Ridge}} = \dfrac{\hat{\beta}_j^{\text{OLS}}}{1 + \lambda}$.
+    \item \textbf{(1 pt)} Calcule $\text{Sesgo}(\hat{\beta}_j^{\text{Ridge}})$ y $\text{Var}(\hat{\beta}_j^{\text{Ridge}})$ en función de $\beta_j$, $\sigma^2$ y $\lambda$.
+    \item \textbf{(1 pt)} Explique geométricamente (rombo $L_1$ vs. círculo $L_2$) por qué LASSO produce ceros exactos ($\hat{\beta}_j = 0$) mientras que Ridge únicamente contrae los coeficientes.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 7. Árboles de Decisión (CART)} \hfill \textit{(2.5 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1 pt)} Demuestre que en una hoja $R_m$ de un árbol de regresión, la constante $c_m$ que minimiza la pérdida cuadrática $\sum_{i \in R_m}(y_i - c_m)^2$ es la media muestral $\bar{y}_m$.
+    \item \textbf{(1.5 pts)} Para 4 clientes ordenados por puntaje interno $X$: $(X_1=10, Y_1=0)$, $(X_2=20, Y_2=0)$, $(X_3=30, Y_3=1)$, $(X_4=40, Y_4=0)$, calcule el índice de Gini del nodo raíz ($G = 2p(1-p)$) y compare los cortes $X \le 25$ vs. $X \le 15$. ¿Cuál elige CART?
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 8. Máquinas de Vectores de Soporte (SVM): KKT y \textit{Soft Margin}} \hfill \textit{(2.5 puntos)}
+
+Para un problema linealmente separable ($y_i \in \{-1, +1\}$), el Lagrangiano del SVM de margen máximo es:
+\[
+    \mathcal{L}(w, b, \alpha) = \frac{1}{2}\|w\|^2 - \sum_{i=1}^n \alpha_i\Big[y_i(w'x_i + b) - 1\Big], \qquad \alpha_i \ge 0.
+\]
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1.5 pts)} Obtenga las CPO respecto a $w$ y $b$, escriba la condición de holgura complementaria KKT y explique qué diferencia a un \textbf{vector de soporte} ($\alpha_i > 0$) de una observación con $\alpha_i = 0$.
+    \item \textbf{(1 pt)} En el SVM con \textit{Soft Margin} ($\min \frac{1}{2}\|w\|^2 + C\sum \xi_i$), ¿qué sucede con el ancho del margen y el riesgo de sobreajuste si aumentamos drásticamente el parámetro $C$?
+\end{enumerate}
+
+\end{document}

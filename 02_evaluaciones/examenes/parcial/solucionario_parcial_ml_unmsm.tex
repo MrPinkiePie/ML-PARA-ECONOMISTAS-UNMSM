@@ -1,0 +1,161 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.1cm, top=2.2cm, bottom=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{80, 95, 115}
+\definecolor{darkgreen}{RGB}{25, 110, 65}
+\definecolor{lightgray}{RGB}{246, 247, 250}
+\definecolor{bordergray}{RGB}{205, 212, 222}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{slate}\textsc{UNMSM -- Facultad de Ciencias Económicas}}
+\fancyhead[R]{\small\color{slate}Solucionario del Examen Parcial}
+\fancyfoot[C]{\small\color{slate}Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\newcommand{\solsection}[2]{%
+    \vspace{8pt}
+    {\noindent\large\bfseries\color{unmsmred}#1 \hfill \normalsize\color{slate}(#2)}
+    \vspace{2pt}
+    {\color{unmsmred}\hrule height 0.8pt}
+    \vspace{5pt}
+}
+
+\begin{document}
+\thispagestyle{empty}
+
+\begin{center}
+    {\large\bfseries\color{unmsmred} UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS}\\[2pt]
+    {\normalsize\bfseries FACULTAD DE CIENCIAS ECONÓMICAS -- ESCUELA PROFESIONAL DE ECONOMÍA}\\[5pt]
+    {\Large\bfseries\color{navy} SOLUCIONARIO PASO A PASO -- EXAMEN PARCIAL}
+\end{center}
+
+\vspace{2pt}
+{\color{unmsmred}\hrule height 1.0pt}
+\vspace{6pt}
+
+% =========================================================================
+% SECCIÓN I
+% =========================================================================
+\solsection{Sección I. Fundamentos Conceptuales y Diagnóstico}{5 puntos}
+
+\textbf{Pregunta 1. Verdadero o Falso con sustento} \hfill \textit{(3 puntos; 0.75 pts c/u)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=3pt]
+    \item \textbf{\color{unmsmred}FALSO.} Bajo MNAR la probabilidad de ausencia depende del propio valor faltante (ej. clientes informales o de bajos ingresos omiten declararlo). Eliminar esas filas con \texttt{dropna()} introduce \textbf{sesgo de selección} (distorsiona la tasa real de morosidad) y además contraviene buenas prácticas regulatorias en banca (SBS), donde el modelo debe evaluar al 100\% de solicitantes.
+    \item \textbf{\color{unmsmred}FALSO.} En \texttt{LogisticRegression}, el parámetro $C = 1/\lambda$ es el \textbf{inverso} de la fuerza de regularización. Por tanto, \texttt{C=0.01} ($\lambda = 100$) aplica una regularización mucho \textbf{más fuerte} que \texttt{C=100} ($\lambda = 0.01$).
+    \item \textbf{\color{unmsmred}FALSO.} La transformación WoE coloca automáticamente todas las variables (originalmente en soles, años o categorías) en una \textbf{misma escala adimensional de \textit{log-odds}} (típicamente $[-2, +2]$). No se requiere escalamiento adicional; aplicar \texttt{StandardScaler} destruiría su interpretación directa en \textit{log-odds}.
+    \item \textbf{\color{darkgreen}VERDADERO.} Con \texttt{StratifiedKFold} aleatorio, un préstamo del cliente $A$ puede quedar en entrenamiento y otro del mismo cliente $A$ en validación, filtrando su perfil de riesgo no observable (fuga de grupo). \texttt{GroupKFold} garantiza que todos los registros de un mismo cliente queden en un único \textit{fold}.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 2. Diagnóstico de Selección de Variables} \hfill \textit{(2 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1 pt)} La correlación de Spearman únicamente captura relaciones \textbf{monótonas} (crecientes o decrecientes). Si \texttt{edad\_cliente} tiene una relación \textbf{no monótona} con la mora (ej. forma de ``U'', donde los muy jóvenes y los muy mayores tienen más riesgo), Spearman da casi $0$. En cambio, \textit{Mutual Information} y Boruta detectan relaciones no lineales generales. \textbf{No se debe eliminar:} aporta señal predictiva genuina.
+    \item \textbf{(1 pt)} Se comete \textbf{\textit{Data Leakage}} (fuga en la selección de variables), pues las variables elegidas se habrían escogido aprovechando información del conjunto de prueba. Esto genera un \textbf{sesgo optimista} (subestima el error real fuera de muestra).
+\end{enumerate}
+
+% =========================================================================
+% SECCIÓN II
+% =========================================================================
+\solsection{Sección II. Ingeniería de Variables, Decisión Económica y Teoría}{7 puntos}
+
+\textbf{Pregunta 3. Cálculo de WoE e IV} \hfill \textit{(2.5 puntos)}
+
+Dividimos cada conteo entre el total de su propia clase ($N_0 = 400$ buenos; $N_1 = 100$ malos):
+\begin{center}
+    \small
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        \textbf{Tramo} & \textbf{Buenos} & \textbf{Malos} & \textbf{\%Buenos} & \textbf{\%Malos} & $\textbf{WoE} = \ln(\%B/\%M)$ & \textbf{Aporte IV} \\
+        \midrule
+        Bajo ($<25\%$) & 160 & 20 & $0.40$ & $0.20$ & $\ln(2) = +0.693$ & $(+0.20)(+0.693) = 0.139$ \\
+        Medio ($25\text{--}45\%$) & 160 & 40 & $0.40$ & $0.40$ & $\ln(1) = 0.000$ & $(0.00)(0.000) = 0.000$ \\
+        Alto ($>45\%$) & 80 & 40 & $0.20$ & $0.40$ & $\ln(0.5) = -0.693$ & $(-0.20)(-0.693) = 0.139$ \\
+        \midrule
+        \textbf{Total} & \textbf{400} & \textbf{100} & \textbf{1.00} & \textbf{1.00} & — & $\mathbf{\text{IV} = 0.277}$ \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+\textbf{Clasificación (Siddiqi):} $\text{IV} = 0.277 \in [0.10, 0.30] \implies$ poder predictivo \textbf{medio} (cercano a fuerte) y con tendencia monotónica limpia (a mayor deuda/ingreso, menor WoE y mayor riesgo).
+
+\vspace{4pt}
+\textbf{Pregunta 4. Umbral Óptimo ($\tau^*$) y \textit{Target Leakage}} \hfill \textit{(2.5 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{(1.5 pts)} Para un cliente con probabilidad de mora $p$:
+    \begin{itemize}[leftmargin=1.4em, itemsep=1pt]
+        \item Pérdida esperada si rechazamos ($\hat{Y}=1$): $p\cdot 0 + (1-p)\,c_{\text{FP}} = (1-p)\,c_{\text{FP}}$.
+        \item Pérdida esperada si aprobamos ($\hat{Y}=0$): $(1-p)\cdot 0 + p\,c_{\text{FN}} = p\,c_{\text{FN}}$.
+    \end{itemize}
+    Rechazamos cuando $(1-p)\,c_{\text{FP}} \le p\,c_{\text{FN}} \iff p \ge \tau^* = \dfrac{c_{\text{FP}}}{c_{\text{FP}} + c_{\text{FN}}} = \dfrac{3{,}000}{3{,}000 + 9{,}000} = \mathbf{0.25}$ ($25\%$).\\[2pt]
+    Para un solicitante con $\hat{p} = 0.35$:
+    \begin{itemize}[leftmargin=1.4em, itemsep=1pt]
+        \item Con $\tau = 0.50$: como $0.35 < 0.50$, \textbf{aprobamos} $\Rightarrow$ pérdida esperada $= 0.35 \times 9{,}000 = \mathbf{\text{S/ } 3{,}150}$.
+        \item Con $\tau^* = 0.25$: como $0.35 \ge 0.25$, \textbf{rechazamos} $\Rightarrow$ pérdida esperada $= (1 - 0.35) \times 3{,}000 = \mathbf{\text{S/ } 1{,}950}$.
+        \item \textbf{Ahorro esperado:} $3{,}150 - 1{,}950 = \mathbf{\text{S/ } 1{,}200}$ por cliente.
+    \end{itemize}
+    \item \textbf{(1 pt)} Las llamadas de cobranza solo se generan \textit{después} de que el cliente ya se atrasó (consecuencia futura de $Y$). Cuando llega un cliente nuevo a pedir un crédito hoy, ese dato aún no existe; entrenar con él produce métricas cercanas al 100\% en histórico pero fracaso total en producción.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 5. Descomposición Sesgo--Varianza} \hfill \textit{(2 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item Sea $\bar{f} = \mathbb{E}[\hat{f}(x_0)]$. Sustituyendo $Y_0 = f(x_0) + \varepsilon_0$ y usando independencia entre $\varepsilon_0$ y $\hat{f}(x_0)$:
+    \begin{align*}
+        \mathbb{E}\!\left[(Y_0 - \hat{f}(x_0))^2\right]
+        &= \mathbb{E}\!\left[(f(x_0) - \hat{f}(x_0))^2\right] + 2\mathbb{E}[f(x_0) - \hat{f}(x_0)]\underbrace{\mathbb{E}[\varepsilon_0]}_{=\,0} + \underbrace{\mathbb{E}[\varepsilon_0^2]}_{=\,\sigma_\varepsilon^2} \\
+        &= \sigma_\varepsilon^2 + \mathbb{E}\!\left[(f(x_0) - \bar{f} + \bar{f} - \hat{f}(x_0))^2\right] \\
+        &= \sigma_\varepsilon^2 + (f(x_0) - \bar{f})^2 + 2(f(x_0) - \bar{f})\underbrace{\mathbb{E}[\bar{f} - \hat{f}(x_0)]}_{=\,0} + \mathbb{E}\!\left[(\hat{f}(x_0) - \bar{f})^2\right] \\
+        &= \sigma_\varepsilon^2 + \Big(\mathbb{E}[\hat{f}(x_0)] - f(x_0)\Big)^2 + \text{Var}(\hat{f}(x_0)). \qquad \square
+    \end{align*}
+    \item Porque en predicción buscamos minimizar el MSE total fuera de muestra: aceptar un pequeño aumento en $\text{Sesgo}^2$ a cambio de una fuerte reducción en $\text{Var}(\hat{f})$ logra menor MSE que el estimador insesgado de Gauss--Markov.
+\end{enumerate}
+
+% =========================================================================
+% SECCIÓN III
+% =========================================================================
+\solsection{Sección III. Regularización, Árboles CART y SVM}{8 puntos}
+
+\textbf{Pregunta 6. Ridge ($L_2$) vs. LASSO ($L_1$)} \hfill \textit{(3 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item $Q(\beta) = y'y - 2\beta'X'y + \beta'X'X\beta + \lambda\beta'\beta$. CPO: $\dfrac{\partial Q}{\partial \beta} = -2X'y + 2(X'X + \lambda I_p)\beta = 0 \implies \hat{\beta}^{\text{Ridge}} = (X'X + \lambda I_p)^{-1}X'y$. Como $X'X = I_p \Rightarrow \hat{\beta}^{\text{OLS}} = X'y$, queda $(1+\lambda)\hat{\beta}_j^{\text{Ridge}} = \hat{\beta}_j^{\text{OLS}} \implies \hat{\beta}_j^{\text{Ridge}} = \dfrac{\hat{\beta}_j^{\text{OLS}}}{1+\lambda}$.
+    \item $\text{Sesgo}(\hat{\beta}_j^{\text{Ridge}}) = \dfrac{\beta_j}{1+\lambda} - \beta_j = -\dfrac{\lambda}{1+\lambda}\beta_j$; \qquad $\text{Var}(\hat{\beta}_j^{\text{Ridge}}) = \dfrac{\text{Var}(\hat{\beta}_j^{\text{OLS}})}{(1+\lambda)^2} = \dfrac{\sigma^2}{(1+\lambda)^2}$.
+    \item Las curvas de nivel de RSS son elipses que se expanden desde $\hat{\beta}^{\text{OLS}}$. La región factible de LASSO ($\sum |\beta_j| \le t$) es un rombo/politopo con vértices sobre los ejes, por lo que la primera tangencia suele ocurrir en una esquina ($\hat{\beta}_j = 0$). La región de Ridge ($\sum \beta_j^2 \le t$) es una esfera suave sin esquinas, por lo que la tangencia casi nunca ocurre exactamente en cero.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 7. Árboles de Decisión (CART)} \hfill \textit{(2.5 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item Sea $J_2(c) = \sum_{i \in R_m}(y_i - c)^2$. Derivando: $\dfrac{dJ_2}{dc} = -2\sum_{i \in R_m}(y_i - c) = 0 \implies \sum_{i \in R_m} y_i = |R_m|\,c \implies c_m^* = \dfrac{1}{|R_m|}\sum_{i \in R_m} y_i = \bar{y}_m$. Como $J_2''(c) = 2|R_m| > 0$, es mínimo global.
+    \item \textbf{Nodo raíz:} $Y = \{0, 0, 1, 0\} \Rightarrow p = 1/4 = 0.25 \implies G(\text{Raíz}) = 2(0.25)(0.75) = \mathbf{0.375}$.
+    \begin{itemize}[leftmargin=1.4em, itemsep=1pt]
+        \item \textbf{Corte A ($X \le 25$):} Izq. $\{0,0\}$ ($G_L = 0$); Der. $\{1,0\}$ ($G_R = 2(0.5)(0.5) = 0.5$). Ponderado: $G_A = \frac{2}{4}(0) + \frac{2}{4}(0.5) = \mathbf{0.250}$ ($\Delta G_A = 0.125$).
+        \item \textbf{Corte B ($X \le 15$):} Izq. $\{0\}$ ($G_L = 0$); Der. $\{0,1,0\}$ ($p_R = 1/3 \Rightarrow G_R = 2(\frac{1}{3})(\frac{2}{3}) = \frac{4}{9} \approx 0.444$). Ponderado: $G_B = \frac{1}{4}(0) + \frac{3}{4}(\frac{4}{9}) = \mathbf{0.333}$ ($\Delta G_B = 0.042$).
+    \end{itemize}
+    CART elige \textbf{$X \le 25$} por lograr mayor reducción de impureza ($0.125 > 0.042$).
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Pregunta 8. Máquinas de Vectores de Soporte (SVM)} \hfill \textit{(2.5 puntos)}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt]
+    \item \textbf{CPO:} $\dfrac{\partial \mathcal{L}}{\partial w} = w - \sum_{i=1}^n \alpha_i y_i x_i = 0 \implies w^* = \sum_{i=1}^n \alpha_i y_i x_i$; \quad $\dfrac{\partial \mathcal{L}}{\partial b} = -\sum_{i=1}^n \alpha_i y_i = 0 \implies \sum_{i=1}^n \alpha_i y_i = 0$.\\[2pt]
+    \textbf{Holgura complementaria KKT:} $\alpha_i\big[y_i(w'x_i + b) - 1\big] = 0$. Si $\alpha_i > 0$, la restricción es activa ($y_i(w'x_i + b) = 1$, la observación yace sobre el borde del margen y es un \textbf{vector de soporte} que define $w^*$); si $y_i(w'x_i + b) > 1$, necesariamente $\alpha_i = 0$ (no afecta la frontera óptima).
+    \item Al aumentar drásticamente $C$, el algoritmo penaliza muy fuerte cualquier violación del margen ($\xi_i > 0$). Esto \textbf{estrecha el margen} para intentar clasificar correctamente hasta los puntos ruidosos en \textit{Train}, lo que reduce el sesgo pero \textbf{aumenta la varianza y el riesgo de \textit{overfitting}}.
+\end{enumerate}
+
+\end{document}
