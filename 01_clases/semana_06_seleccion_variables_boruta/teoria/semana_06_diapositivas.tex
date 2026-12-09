@@ -122,6 +122,27 @@
     \end{columns}
 \end{frame}
 
+\begin{frame}{Selección Post-Entrenamiento: MDI vs. \textit{Permutation Importance}}
+    \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    \begin{block}{1. Importancia por Impureza (MDI -- \textit{Mean Decrease in Impurity})}
+        En un ensamble de $B$ árboles, promedia la reducción ponderada de impureza ($\Delta I$: Gini o MSE) en los nodos $t$ que usan la variable $j$:
+        \[
+            \text{MDI}(j) = \frac{1}{B}\sum_{b=1}^{B} \sum_{\substack{t \in T_b \\ v(t) = j}} \frac{n_t}{n}\,\Delta I(t).
+        \]
+        \footnotesize\textbf{Sesgo:} favorece variables continuas o de alta cardinalidad (más puntos de corte candidatos en \textit{Train}).
+    \end{block}
+    \vspace{2pt}
+    \begin{block}{2. \textit{Permutation Importance} (MDA -- en conjunto de Validación)}
+        Permuta al azar la columna $j$ unas $R$ veces ($\tilde{X}_{\text{val}}^{(j,r)}$) y mide cuánto cae el desempeño $S$ (ej. ROC-AUC):
+        \[
+            \text{PI}(j) = S\!\left(y,\; \hat{f}(X_{\text{val}})\right) - \frac{1}{R}\sum_{r=1}^{R} S\!\left(y,\; \hat{f}(\tilde{X}_{\text{val}}^{(j, r)})\right).
+        \]
+        \footnotesize\textbf{Lectura:} si $\text{PI}(j) \approx 0$, desordenar $X_j$ no daña al modelo $\Rightarrow$ era ruido. (Prepara el terreno para Boruta).
+    \end{block}
+\end{frame}
+
 \begin{frame}{Algoritmo Boruta (1/2): ¿Dónde Cortar el Ranking?}
     Los métodos de ranking (MI, IV, importancia de árboles) ordenan las variables de mejor a peor, pero dejan abierta una pregunta arbitraria: \textbf{``¿me quedo con las top 5, top 10 o top 15?''}
     \vspace{4pt}
@@ -136,19 +157,26 @@
     \small\textbf{Enfoque ``All-Relevant'':} a diferencia de LASSO (que elige una de dos variables colineales), Boruta conserva \textbf{todas} las variables verdaderamente relevantes.
 \end{frame}
 
-\begin{frame}{Algoritmo Boruta (2/2): Pasos y Prueba Estadística Binomial}
+\begin{frame}{Algoritmo Boruta (2/2): Formulación Matemática y Prueba Binomial}
     \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    En cada iteración $t = 1, \dots, T$, entrenamos un \textit{Random Forest} de $B$ árboles sobre $[X,\; X_{\text{shadow}}]$:
     \begin{enumerate}
-        \setlength{\itemsep}{3pt}
-        \item \textbf{Generar sombras:} construir la matriz ampliada $[X,\; X_{\text{shadow}}]$ duplicando y permutando columnas.
-        \item \textbf{Calcular importancias:} entrenar un \textit{Random Forest} sobre $[X,\; X_{\text{shadow}}]$ y obtener la importancia ($Z$-score) de todas las variables reales y sombra.
-        \item \textbf{Registrar \textit{hits}:} definir $\text{MZSA} = \max \text{Imp}(X_{\text{shadow}})$. Si $\text{Imp}(X_j) > \text{MZSA}$, la variable real $X_j$ suma un \textbf{acierto (\textit{hit})}.
-        \item \textbf{Iterar y decidir (Prueba Binomial):} repetir $T$ iteraciones (ej. $T=100$). Bajo $H_0$ (la variable es puro ruido), la probabilidad de superar al azar a $\text{MZSA}$ es $p = 0.5$:
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Z-score de importancia:} si $a_{j,b}$ es la pérdida de precisión al permutar la variable $j$ en el árbol $b$:
+        \[
+            Z_j = \frac{\bar{a}_j}{s_{a_j}}, \qquad \text{MZSA}^{(t)} = \max_{k \in \text{shadow}} Z_k^{(t)}.
+        \]
+        \item \textbf{Conteo de aciertos (\textit{hits}):} contamos en cuántas de las $T$ iteraciones la variable real supera a la mejor sombra:
+        \[
+            H_j = \sum_{t=1}^{T} \mathbf{1}\!\left(Z_j^{(t)} > \text{MZSA}^{(t)}\right).
+        \]
+        \item \textbf{Decisión estadística:} bajo $H_0$ (variable irrelevante), $H_j \sim \text{Binomial}(T,\; p = 0.5)$:
         \begin{itemize}
             \setlength{\itemsep}{1pt}
-            \item \textbf{Confirmada:} supera a $\text{MZSA}$ con significancia estadística ($p\text{-valor} < \alpha$).
-            \item \textbf{Rechazada:} cae significativamente por debajo de $\text{MZSA}$ $\Rightarrow$ se elimina.
-            \item \textbf{Tentativa:} no alcanzó significancia en $T$ iteraciones (se decide por criterio de negocio).
+            \item \textbf{Confirmada:} $P(H \ge H_j \mid H_0) < \alpha$ (supera significativamente al ruido).
+            \item \textbf{Rechazada:} $P(H \le H_j \mid H_0) < \alpha$ (se elimina). \quad \textbf{Tentativa:} zona intermedia.
         \end{itemize}
     \end{enumerate}
 \end{frame}
