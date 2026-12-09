@@ -51,41 +51,46 @@
 \end{frame}
 
 \begin{frame}{De MCO (Econometría) a la Regularización (ML)}
-    En Econometría, MCO minimiza la suma de residuos al cuadrado (RSS):
+    En Econometría, MCO elige el vector $\beta$ que minimiza la suma de residuos al cuadrado (SCR / RSS):
     \[
-        \hat{\beta}^{\text{OLS}} = \arg\min_{\beta} \|y - X\beta\|_2^2 = (X'X)^{-1}X'y, \qquad \text{Var}\!\left(\hat{\beta}^{\text{OLS}}\right) = \sigma^2 (X'X)^{-1}.
+        \hat{\beta}^{\text{OLS}} = \arg\min_{\beta} (y - X\beta)'(y - X\beta) = (X'X)^{-1}X'y, \qquad \text{Var}\!\left(\hat{\beta}^{\text{OLS}}\right) = \sigma^2 (X'X)^{-1}.
     \]
+    \footnotesize\textit{Notación:} $\arg\min_\beta$ significa ``el valor de $\beta$ donde se alcanza el mínimo''; en ML también se escribe $\|y - X\beta\|_2^2$ (norma euclidiana $L_2$ al cuadrado $= \sum_{i=1}^n (y_i - x_i'\beta)^2$).
+    \vspace{4pt}
     \begin{alertblock}{¿Por qué falla MCO en problemas de predicción con muchas variables?}
         \begin{itemize}
             \setlength{\itemsep}{2pt}
-            \item \textbf{Multicolinealidad fuerte:} $X'X$ es casi singular $\Rightarrow$ los coeficientes $\hat{\beta}_j$ explotan con signos opuestos y la varianza fuera de muestra se dispara (\textit{overfitting}).
-            \item \textbf{Alta dimensionalidad ($p > n$):} la matriz $X'X$ \textbf{no es invertible}; MCO ni siquiera tiene solución única.
+            \item \textbf{Multicolinealidad fuerte:} $X'X$ es casi singular $\Rightarrow$ los coeficientes $\hat{\beta}_j$ explotan y la varianza fuera de muestra se dispara (\textit{overfitting}).
+            \item \textbf{Alta dimensionalidad ($p > n$):} la matriz $X'X$ \textbf{no es invertible}; MCO no tiene solución única.
         \end{itemize}
     \end{alertblock}
-    \small\textbf{Idea de la regularización:} penalizar la magnitud de los coeficientes $\beta_j$ para controlar la varianza a cambio de un pequeño sesgo.
 \end{frame}
 
-\begin{frame}{Regresión Ridge (Penalización $L_2$)}
+\begin{frame}{Regresión Ridge ($L_2$): Derivación Paso a Paso}
     \small
-    \setlength{\abovedisplayskip}{4pt}
-    \setlength{\belowdisplayskip}{4pt}
-    Ridge agrega una penalización proporcional a la suma de los \textbf{cuadrados} de los coeficientes ($\lambda \ge 0$):
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    Ridge minimiza la suma de residuos al cuadrado más una penalización cuadrática ($\lambda \ge 0$):
     \[
-        \hat{\beta}^{\text{Ridge}} = \arg\min_{\beta} \left\{ \sum_{i=1}^n \big(y_i - \beta_0 - \sum_{j=1}^p \beta_j x_{ij}\big)^2 + \lambda \sum_{j=1}^p \beta_j^2 \right\}.
+        Q(\beta) = (y - X\beta)'(y - X\beta) + \lambda\beta'\beta = y'y - 2\beta'X'y + \beta'X'X\beta + \lambda\beta'\beta.
     \]
-    \begin{block}{Solución cerrada (derivando e igualando a cero)}
-        \[
-            \hat{\beta}^{\text{Ridge}} = (X'X + \lambda I_p)^{-1} X'y.
-        \]
-        Sumar $\lambda I_p$ a la diagonal hace que la matriz sea \textbf{siempre invertible}, incluso si hay colinealidad perfecta o $p > n$.
-    \end{block}
-    \begin{block}{Caso ortonormal ($X'X = I_p$): trade-off Sesgo--Varianza explícito}
-        \[
-            \hat{\beta}_j^{\text{Ridge}} = \frac{\hat{\beta}_j^{\text{OLS}}}{1 + \lambda}, \qquad
-            \text{Sesgo} = -\frac{\lambda}{1+\lambda}\beta_j, \qquad
-            \text{Var} = \frac{\sigma^2}{(1+\lambda)^2}.
-        \]
-    \end{block}
+    \textbf{1. Condición de Primer Orden (CPO):} derivamos respecto a $\beta$ e igualamos a $0$:
+    \[
+        \frac{\partial Q}{\partial \beta} = -2X'y + 2X'X\beta + 2\lambda\beta = 0
+        \;\implies\; (X'X + \lambda I_p)\hat{\beta}^{\text{Ridge}} = X'y
+        \;\implies\; \hat{\beta}^{\text{Ridge}} = (X'X + \lambda I_p)^{-1} X'y.
+    \]
+    \textbf{2. Caso ortonormal ($X'X = I_p \Rightarrow \hat{\beta}^{\text{OLS}} = X'y$):}
+    \[
+        (1 + \lambda)\hat{\beta}_j^{\text{Ridge}} = \hat{\beta}_j^{\text{OLS}}
+        \;\implies\; \hat{\beta}_j^{\text{Ridge}} = \frac{\hat{\beta}_j^{\text{OLS}}}{1 + \lambda}.
+    \]
+    \textbf{3. Sesgo y Varianza (recordando $\mathbb{E}[\hat{\beta}_j^{\text{OLS}}]=\beta_j$ y $\text{Var}(\hat{\beta}_j^{\text{OLS}})=\sigma^2$):}
+    \[
+        \text{Sesgo}\!\left(\hat{\beta}_j^{\text{Ridge}}\right) = \frac{\beta_j}{1+\lambda} - \beta_j = -\frac{\lambda}{1+\lambda}\beta_j,
+        \qquad
+        \text{Var}\!\left(\hat{\beta}_j^{\text{Ridge}}\right) = \frac{\sigma^2}{(1+\lambda)^2}.
+    \]
 \end{frame}
 
 \begin{frame}{Regresión LASSO (Penalización $L_1$)}
@@ -97,20 +102,21 @@
         \hat{\beta}^{\text{LASSO}} = \arg\min_{\beta} \left\{ \sum_{i=1}^n \big(y_i - \beta_0 - \sum_{j=1}^p \beta_j x_{ij}\big)^2 + \lambda \sum_{j=1}^p |\beta_j| \right\}.
     \]
     \begin{itemize}
-        \setlength{\itemsep}{3pt}
-        \item No tiene solución cerrada matricial general (se resuelve por descenso coordinado), pero bajo diseño ortonormal ($X'X = I_p$) produce \textbf{umbralización suave (\textit{soft-thresholding})}:
+        \setlength{\itemsep}{2pt}
+        \item Bajo diseño ortonormal ($X'X = I_p$), la solución es el operador de \textbf{umbralización suave (\textit{soft-thresholding})}:
         \[
             \hat{\beta}_j^{\text{LASSO}} = \text{sign}\!\left(\hat{\beta}_j^{\text{OLS}}\right) \max\!\left(0,\; \left|\hat{\beta}_j^{\text{OLS}}\right| - \frac{\lambda}{2}\right).
         \]
-        \item \textbf{Propiedad estrella (\textit{Sparsity}):} si $|\hat{\beta}_j^{\text{OLS}}| \le \lambda/2$, fija exactamente $\hat{\beta}_j^{\text{LASSO}} = 0$ $\Rightarrow$ realiza \textbf{selección automática de variables}.
+        \item \footnotesize\textbf{Lectura:} $\text{sign}(\cdot) \in \{-1, +1\}$ conserva el signo de MCO; $\max(0, |\hat{\beta}_j^{\text{OLS}}| - \lambda/2)$ encoge la magnitud en $\lambda/2$ y la \textbf{fija exactamente en $0$} si $|\hat{\beta}_j^{\text{OLS}}| \le \lambda/2$ (\textit{selección automática de variables}).
+        \item \footnotesize\textit{Ejemplo ($\lambda = 2 \Rightarrow \lambda/2 = 1$):} si $\hat{\beta}^{\text{OLS}} = +3.5 \Rightarrow +2.5$; si $\hat{\beta}^{\text{OLS}} = +0.6 \Rightarrow \mathbf{0}$.
     \end{itemize}
 \end{frame}
 
 \begin{frame}{Geometría: ¿Por qué LASSO Anula Coeficientes y Ridge No?}
     \begin{center}
-        \includegraphics[width=0.92\textwidth]{fig_l1_l2_geometry.pdf}
+        \includegraphics[width=0.90\textwidth]{fig_l1_l2_geometry.pdf}
     \end{center}
-    \footnotesize Las curvas rojas son niveles constantes de RSS. Al expandirse desde $\hat{\beta}^{\text{OLS}}$, suelen tocar primero un \textbf{vértice} del rombo $L_1$ (donde $\beta_1 = 0$), mientras que el círculo $L_2$ no tiene esquinas.
+    \footnotesize\textbf{Lectura:} Cada elipse roja es una curva de nivel de igual SCR (crece al alejarse de $\hat{\beta}^{\text{OLS}}$); la región azul es la restricción. La \textbf{primera elipse} que toca el rombo $L_1$ choca en un vértice ($\hat{\beta}_1 = 0$), mientras que en el círculo $L_2$ es tangente fuera de los ejes ($\hat{\beta}_1 \neq 0$).
 \end{frame}
 
 \begin{frame}{Trayectoria de Coeficientes (\textit{Regularization Path})}
@@ -160,6 +166,31 @@
         \item \textbf{Intuición:} si un moroso real ($y_i=1$) recibe $p(x_i) \approx 0.01$, la pérdida $-\ln(0.01) = 4.6$ castiga severamente el error.
         \item Produce probabilidades bien calibradas, interpretables y auditables en banca.
     \end{itemize}
+\end{frame}
+
+\begin{frame}{Regresión Logística: Derivación por Máxima Verosimilitud (MLE)}
+    \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    Dado $Y_i \mid x_i \sim \text{Bernoulli}(p_i)$ con $p_i = \frac{1}{1 + e^{-x_i'\beta}}$, la verosimilitud de $n$ observaciones independientes es:
+    \[
+        L(\beta) = \prod_{i=1}^n p_i^{y_i}(1 - p_i)^{1 - y_i}
+        \;\implies\;
+        \ell(\beta) = \ln L(\beta) = \sum_{i=1}^n \Big[\, y_i \ln p_i + (1 - y_i)\ln(1 - p_i) \,\Big].
+    \]
+    \textbf{Condición de Primer Orden (CPO):} usando la propiedad de la sigmoide $\dfrac{\partial p_i}{\partial \beta} = p_i(1 - p_i)\,x_i$:
+    \[
+        \frac{\partial \ell(\beta)}{\partial \beta}
+        = \sum_{i=1}^n \left[\frac{y_i}{p_i} - \frac{1 - y_i}{1 - p_i}\right] p_i(1 - p_i)\,x_i
+        = \sum_{i=1}^n \big(y_i - p_i(\beta)\big)\,x_i = 0.
+    \]
+    \begin{block}{Observaciones clave}
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item Maximizar $\ell(\beta)$ equivale exactamente a minimizar la \textit{Log-Loss} $= -\frac{1}{n}\ell(\beta)$.
+            \item La CPO es \textbf{no lineal en $\beta$} (no hay fórmula cerrada como MCO) $\Rightarrow$ se resuelve iterativamente (Newton--Raphson / \texttt{lbfgs}).
+        \end{itemize}
+    \end{block}
 \end{frame}
 
 \begin{frame}{Regresión Logística Regularizada en \texttt{scikit-learn}}
