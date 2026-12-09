@@ -1,0 +1,229 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{90, 105, 125}
+\definecolor{softbg}{RGB}{246, 247, 250}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=unmsmred, fg=white}
+\setbeamercolor{palette secondary}{bg=navy, fg=white}
+\setbeamercolor{palette tertiary}{bg=navy, fg=white}
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{block title}{bg=navy, fg=white}
+\setbeamercolor{block body}{bg=softbg, fg=black}
+\setbeamercolor{block title alerted}{bg=unmsmred, fg=white}
+\setbeamercolor{block body alerted}{bg=softbg, fg=black}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Semana 7: CART y SVM]{Semana 7: Árboles de Decisión (CART) y\\Máquinas de Vectores de Soporte (SVM)}
+\subtitle{Machine Learning para Economistas -- VII Ciclo}
+\author[M. Aguirre]{Mauricio Aguirre Stornaiuolo}
+\institute[FCE -- UNMSM]{Facultad de Ciencias Económicas\\Universidad Nacional Mayor de San Marcos}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Objetivos de la Sesión}
+    \begin{enumerate}
+        \item Comprender la matemática de partición recursiva en \textbf{Árboles CART} (Gini, Entropía, optimalidad en hojas y poda \textit{cost-complexity}).
+        \item Formular matemáticamente las \textbf{Máquinas de Vectores de Soporte (SVM)}: margen máximo (\textit{Hard Margin}), condiciones KKT, \textbf{\textit{Soft Margin}} (holguras $\xi_i$) y \textbf{Kernels} no lineales.
+        \item Comparar ambos modelos en Python sobre bases reales de \texttt{scikit-learn}.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Lecturas de referencia}
+        James et al. (2023), \textit{ISLP}, Cap. 8.1 y 9; Hastie et al. (2009), \textit{ESL}, Sec. 9.2 y Cap. 12; Deisenroth et al. (2020), \textit{MML}, Cap. 12.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Árboles de Decisión (CART): Partición y Optimalidad en Hojas}
+    \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    Un árbol CART particiona el espacio de atributos en $M$ regiones disjuntas (hojas) $R_1, \dots, R_M$ y asigna una constante $c_m$ a cada hoja:
+    \[
+        \hat{f}(x) = \sum_{m=1}^{M} c_m\,\mathbf{1}(x \in R_m).
+    \]
+    \begin{block}{¿Qué valor $c_m^*$ minimiza la pérdida en una hoja de regresión?}
+        \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item \textbf{Pérdida cuadrática ($L_2$):} minimizando $J_2(c) = \sum_{i \in R_m} (y_i - c)^2$:
+            \[
+                \frac{dJ_2}{dc} = -2\sum_{i \in R_m} (y_i - c) = 0 \implies c_m^* = \frac{1}{|R_m|}\sum_{i \in R_m} y_i = \bar{y}_m \quad (\textbf{media}).
+            \]
+            \item \textbf{Pérdida absoluta ($L_1$):} minimizando $\sum_{i \in R_m} |y_i - c| \implies c_m^* = \text{mediana}(y_i \in R_m)$.
+        \end{itemize}
+    \end{block}
+    \footnotesize\textbf{Ventajas en Economía:} captura interacciones y no linealidades automáticamente, no requiere escalar $X$ y es fácil de explicar a un comité de riesgos.
+\end{frame}
+
+\begin{frame}{Criterios de Corte en CART (Clasificación y Regresión)}
+    \small
+    En cada nodo $R$, CART busca de forma codiciosa (\textit{greedy}) la variable $j$ y el punto de corte $s$ que dividen $R$ en $R_L = \{x : x_j \le s\}$ y $R_R = \{x : x_j > s\}$ maximizando la reducción de impureza:
+    \[
+        \Delta I(j, s) = I(R) - \frac{n_L}{n}\,I(R_L) - \frac{n_R}{n}\,I(R_R).
+    \]
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \begin{tabular}{@{}p{3.0cm}p{5.2cm}p{4.6cm}@{}}
+            \toprule
+            \textbf{Criterio $I(R)$} & \textbf{Fórmula} & \textbf{Uso típico} \\
+            \midrule
+            \textbf{Impureza de Gini} & $G(R) = 1 - \sum_{k} p_k^2 \;\; \big(\text{binario: } 2p(1-p)\big)$ & Clasificación (por defecto en \texttt{sklearn}). \\
+            \textbf{Entropía} & $H(R) = -\sum_{k} p_k \log_2 p_k$ & Clasificación (ganancia de información). \\
+            \textbf{MSE / Varianza} & $\frac{1}{n_R}\sum_{i \in R} (y_i - \bar{y}_R)^2$ & Árboles de regresión. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \footnotesize\textit{Propiedad:} si un nodo es \textbf{puro} ($p=0$ o $p=1$), entonces $G(R) = 0$ y $H(R) = 0$. La impureza máxima ocurre en $p = 0.5$ ($G = 0.5$, $H = 1$).
+\end{frame}
+
+\begin{frame}{Ejemplo Numérico: Primer Corte Óptimo en CART (Gini)}
+    \small
+    Considere 4 solicitantes de microcrédito ordenados por ingreso ($X$, miles S/) con etiqueta $Y \in \{0, 1\}$ (mora):
+    \begin{center}
+        \begin{tabular}{@{}ccccc@{}}
+            \toprule
+            Solicitante $i$ & 1 & 2 & 3 & 4 \\
+            \midrule
+            Ingreso $X_i$ & $1.0$ & $2.0$ & $3.5$ & $5.0$ \\
+            Mora $Y_i$ & $1$ & $1$ & $0$ & $1$ \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \begin{itemize}
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Nodo raíz:} $p = 3/4 = 0.75 \implies G(\text{Raíz}) = 2(0.75)(0.25) = \mathbf{0.375}$.
+        \item \textbf{Corte A ($X \le 2.75$):} Izq. $\{1,1\}$ ($G_L = 0$); Der. $\{0,1\}$ ($G_R = 0.5$) $\implies G_A = \frac{2}{4}(0) + \frac{2}{4}(0.5) = \mathbf{0.250}$ ($\Delta G = 0.125$).
+        \item \textbf{Corte B ($X \le 4.25$):} Izq. $\{1,1,0\}$ ($G_L = 4/9 \approx 0.444$); Der. $\{1\}$ ($G_R = 0$) $\implies G_B = \frac{3}{4}(\frac{4}{9}) = \mathbf{0.333}$ ($\Delta G = 0.042$).
+    \end{itemize}
+    \textbf{Decisión:} CART elige \textbf{$X \le 2.75$} por lograr la mayor reducción de impureza ($0.125 > 0.042$).
+\end{frame}
+
+\begin{frame}{Árbol CART Real (\texttt{sklearn.datasets.load\_breast\_cancer})}
+    \begin{center}
+        \includegraphics[width=0.96\textwidth]{fig_cart_real.pdf}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Sobreajuste en Árboles y Poda (\textit{Cost-Complexity Pruning})}
+    Un árbol sin restricciones crece hasta dejar 1 observación por hoja ($G=0$ en Train), sufriendo \textbf{alta varianza} (\textit{overfitting}). Dos mecanismos para regularizarlo:
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{1. Pre-poda (detener crecimiento)}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item \texttt{max\_depth}: profundidad máxima.
+                    \item \texttt{min\_samples\_leaf}: mínimo de datos por hoja.
+                    \item \texttt{min\_samples\_split}: mínimo para dividir un nodo.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{2. Post-poda (\texttt{ccp\_alpha})}
+                Penaliza el número de hojas $|T|$ del árbol (análogo a regularización):
+                \[
+                    R_\alpha(T) = R(T) + \alpha\,|T|, \quad \alpha \ge 0.
+                \]
+                \footnotesize Mayor $\alpha$ $\Rightarrow$ árbol más podado y simple (menor varianza).
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{SVM (1/3): Margen Máximo (\textit{Hard Margin}) y Condiciones KKT}
+    \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    Para clasificación binaria con $y_i \in \{-1, +1\}$, buscamos el hiperplano $w'x + b = 0$ que maximiza el margen $\frac{2}{\|w\|}$ (equivalente a minimizar $\frac{1}{2}\|w\|^2$):
+    \[
+        \min_{w, b} \; \frac{1}{2}\|w\|^2 \qquad \text{sujeto a} \qquad y_i(w'x_i + b) \ge 1, \quad \forall i = 1, \dots, n.
+    \]
+    \begin{block}{Lagrangiano y condiciones de Karush--Kuhn--Tucker (KKT)}
+        \[
+            \mathcal{L}(w, b, \alpha) = \frac{1}{2}\|w\|^2 - \sum_{i=1}^n \alpha_i\big[y_i(w'x_i + b) - 1\big], \qquad \alpha_i \ge 0.
+        \]
+        \textbf{CPO:} $w^* = \sum_{i=1}^n \alpha_i y_i x_i$ \quad y \quad $\sum_{i=1}^n \alpha_i y_i = 0$. \quad \textbf{Holgura complementaria:} $\alpha_i\big[y_i(w'x_i + b) - 1\big] = 0$.
+    \end{block}
+    \footnotesize\textbf{Lectura clave:} si una observación está estrictamente fuera del margen ($y_i(w'x_i + b) > 1$), entonces $\alpha_i = 0$ (no afecta la frontera). Solo las observaciones sobre el margen ($\alpha_i > 0$, \textbf{vectores de soporte}) determinan $w^*$.
+\end{frame}
+
+\begin{frame}{SVM (2/3): Margen Blando (\textit{Soft Margin} y Holguras $\xi_i$)}
+    \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    En datos económicos y bancarios reales, las clases \textbf{no son perfectamente separables}. Introducimos variables de holgura (\textit{slack variables}) $\xi_i \ge 0$ que permiten violar el margen pagando una penalización $C > 0$:
+    \[
+        \min_{w, b, \xi} \; \frac{1}{2}\|w\|^2 + C \sum_{i=1}^n \xi_i
+        \qquad \text{sujeto a} \qquad
+        y_i(w'x_i + b) \ge 1 - \xi_i, \quad \xi_i \ge 0.
+    \]
+    \begin{itemize}
+        \setlength{\itemsep}{2pt}
+        \item \textbf{Interpretación de $\xi_i$:} $\xi_i = 0$ (fuera del margen, correcto); $0 < \xi_i \le 1$ (dentro del margen, aún correcto); $\xi_i > 1$ (mal clasificado).
+        \item \textbf{Trade-off controlado por $C$:}
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item \textbf{$C$ pequeño:} margen ancho, tolera más violaciones (mayor sesgo, menor varianza).
+            \item \textbf{$C$ grande:} castiga fuerte cada error, margen estrecho (riesgo de \textit{overfitting}).
+        \end{itemize}
+        \item \footnotesize Equivale sin restricciones a minimizar la \textbf{\textit{Hinge Loss}} regularizada: $\frac{1}{2}\|w\|^2 + C\sum_{i=1}^n \max(0,\; 1 - y_i(w'x_i + b))$.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Visualización de SVM: \textit{Soft Margin} y Frontera No Lineal}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{fig_svm_margin.pdf}
+    \end{center}
+\end{frame}
+
+\begin{frame}{SVM (3/3): El Truco del Kernel (Fronteras No Lineales)}
+    Cuando los datos no son linealmente separables, proyectamos $x \mapsto \phi(x)$ a un espacio de mayor dimensión. En el problema dual de SVM solo aparecen productos internos $\phi(x_i)'\phi(x_j)$, que reemplazamos por una \textbf{función kernel} $K(x_i, x_j)$ sin calcular $\phi(x)$ explícitamente:
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \small
+        \begin{tabular}{@{}p{2.8cm}p{4.6cm}p{5.2cm}@{}}
+            \toprule
+            \textbf{Kernel} & \textbf{Fórmula $K(x, z)$} & \textbf{Cuándo usarlo} \\
+            \midrule
+            \textbf{Lineal} & $x'z$ & Alta dimensionalidad ($p$ muy grande) o frontera casi lineal. \\
+            \textbf{Polinómico} & $(\gamma\,x'z + r)^d$ & Interacciones polinómicas de grado $d$ conocidas. \\
+            \textbf{RBF (Gaussiano)} & $\exp\!\big(-\gamma\,\|x - z\|^2\big)$ & \textbf{Estándar por defecto} para fronteras no lineales flexibles. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+    \footnotesize\textbf{Regla obligatoria:} como SVM depende de normas $\|w\|^2$ y distancias $\|x - z\|^2$, \textbf{siempre estandarizar $X$ antes} (\texttt{StandardScaler} dentro de un \texttt{Pipeline}).
+\end{frame}
+
+\begin{frame}{Resumen y Actividad de Laboratorio}
+    \textbf{Ideas clave de hoy:}
+    \begin{enumerate}
+        \item \textbf{CART} construye reglas interpretables reduciendo Gini/Entropía/MSE, pero requiere poda (\texttt{max\_depth}, \texttt{ccp\_alpha}) para controlar la varianza.
+        \item \textbf{SVM} maximiza el margen usando solo vectores de soporte ($\alpha_i > 0$); el \textbf{\textit{Soft Margin}} ($C, \xi_i$) maneja solapamiento y el \textbf{Kernel RBF} captura no linealidades.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Laboratorio de hoy (\texttt{lab\_07\_cart\_y\_svm.ipynb})}
+        \begin{itemize}
+            \item Entrenar, visualizar (\texttt{plot\_tree}) y podar (\texttt{ccp\_alpha}) un árbol CART en \texttt{load\_breast\_cancer}.
+            \item Explorar un \textbf{dashboard interactivo de SVM} variando $C$ y kernel (\texttt{linear} vs. \texttt{rbf}) en tiempo real.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\end{document}
