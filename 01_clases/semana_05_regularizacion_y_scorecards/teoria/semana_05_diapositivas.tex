@@ -55,7 +55,6 @@
     \[
         \hat{\beta}^{\text{OLS}} = \arg\min_{\beta} (y - X\beta)'(y - X\beta) = (X'X)^{-1}X'y, \qquad \text{Var}\!\left(\hat{\beta}^{\text{OLS}}\right) = \sigma^2 (X'X)^{-1}.
     \]
-    \footnotesize\textit{Notación:} $\arg\min_\beta$ significa ``el valor de $\beta$ donde se alcanza el mínimo''; en ML también se escribe $\|y - X\beta\|_2^2$ (norma euclidiana $L_2$ al cuadrado $= \sum_{i=1}^n (y_i - x_i'\beta)^2$).
     \vspace{4pt}
     \begin{alertblock}{¿Por qué falla MCO en problemas de predicción con muchas variables?}
         \begin{itemize}
@@ -168,28 +167,25 @@
     \end{itemize}
 \end{frame}
 
-\begin{frame}{Regresión Logística: Derivación por Máxima Verosimilitud (MLE)}
+\begin{frame}{Regresión Logística: De Bernoulli a \textit{Log-Loss} y CPO}
     \small
     \setlength{\abovedisplayskip}{3pt}
     \setlength{\belowdisplayskip}{3pt}
-    Dado $Y_i \mid x_i \sim \text{Bernoulli}(p_i)$ con $p_i = \frac{1}{1 + e^{-x_i'\beta}}$, la verosimilitud de $n$ observaciones independientes es:
+    Como $Y_i \in \{0, 1\} \sim \text{Bernoulli}(p_i)$, su probabilidad compacta es $P(Y_i = y_i \mid x_i) = p_i^{y_i}(1 - p_i)^{1 - y_i}$. Multiplicando $n$ obs. independientes y aplicando $\ln$:
     \[
         L(\beta) = \prod_{i=1}^n p_i^{y_i}(1 - p_i)^{1 - y_i}
         \;\implies\;
-        \ell(\beta) = \ln L(\beta) = \sum_{i=1}^n \Big[\, y_i \ln p_i + (1 - y_i)\ln(1 - p_i) \,\Big].
+        \ell(\beta) = \sum_{i=1}^n \Big[\, y_i \ln p_i + (1 - y_i)\ln(1 - p_i) \,\Big].
     \]
-    \textbf{Condición de Primer Orden (CPO):} usando la propiedad de la sigmoide $\dfrac{\partial p_i}{\partial \beta} = p_i(1 - p_i)\,x_i$:
+    Para \textbf{minimizar} una pérdida promedio, cambiamos el signo y dividimos entre $n$: $\text{Log-Loss}(\beta) = -\frac{1}{n}\ell(\beta)$.\\[4pt]
+    \textbf{Condición de Primer Orden (CPO):} derivando con $\dfrac{\partial p_i}{\partial \beta} = p_i(1 - p_i)\,x_i$:
     \[
         \frac{\partial \ell(\beta)}{\partial \beta}
         = \sum_{i=1}^n \left[\frac{y_i}{p_i} - \frac{1 - y_i}{1 - p_i}\right] p_i(1 - p_i)\,x_i
         = \sum_{i=1}^n \big(y_i - p_i(\beta)\big)\,x_i = 0.
     \]
-    \begin{block}{Observaciones clave}
-        \begin{itemize}
-            \setlength{\itemsep}{1pt}
-            \item Maximizar $\ell(\beta)$ equivale exactamente a minimizar la \textit{Log-Loss} $= -\frac{1}{n}\ell(\beta)$.
-            \item La CPO es \textbf{no lineal en $\beta$} (no hay fórmula cerrada como MCO) $\Rightarrow$ se resuelve iterativamente (Newton--Raphson / \texttt{lbfgs}).
-        \end{itemize}
+    \begin{block}{¿Por qué se usa Newton--Raphson / \texttt{lbfgs}?}
+        Esta CPO define los $\hat{\beta}$ óptimos (residuos ortogonales a $X$, igual que en MCO), pero como $p_i(\beta) = (1 + e^{-x_i'\beta})^{-1}$ es \textbf{no lineal en $\beta$}, no existe despeje algebraico cerrado y se resuelve iterativamente.
     \end{block}
 \end{frame}
 
