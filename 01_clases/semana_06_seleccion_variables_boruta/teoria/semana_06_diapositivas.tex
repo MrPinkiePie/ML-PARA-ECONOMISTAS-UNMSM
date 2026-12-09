@@ -172,13 +172,20 @@
         \[
             H_j = \sum_{t=1}^{T} \mathbf{1}\!\left(Z_j^{(t)} > \text{MZSA}^{(t)}\right).
         \]
-        \item \textbf{Decisión estadística:} bajo $H_0$ (variable irrelevante), $H_j \sim \text{Binomial}(T,\; p = 0.5)$:
+        \item \textbf{Decisión estadística:} bajo $H_0$ (variable irrelevante), $H_j \sim \text{Binomial}(T,\; p = 0.5)$ (prueba de \textbf{dos colas}):
         \begin{itemize}
             \setlength{\itemsep}{1pt}
-            \item \textbf{Confirmada:} $P(H \ge H_j \mid H_0) < \alpha$ (supera significativamente al ruido).
-            \item \textbf{Rechazada:} $P(H \le H_j \mid H_0) < \alpha$ (se elimina). \quad \textbf{Tentativa:} zona intermedia.
+            \item \textbf{Confirmada:} cola derecha ($H_j \ge H_{\text{sup}}$) $\Rightarrow$ supera significativamente al ruido.
+            \item \textbf{Rechazada:} cola izquierda ($H_j \le H_{\text{inf}}$) $\Rightarrow$ se elimina. \quad \textbf{Tentativa:} zona central de indecisión.
         \end{itemize}
     \end{enumerate}
+\end{frame}
+
+\begin{frame}{Ejemplo Visual de Boruta: Las 3 Zonas de la Prueba Binomial ($T=20$)}
+    \begin{center}
+        \includegraphics[width=0.94\textwidth]{fig_boruta_binomial.pdf}
+    \end{center}
+    \footnotesize\textbf{Comparación contra valores críticos ($\alpha = 0.05$, dos colas: $H_{\text{inf}}=5$, $H_{\text{sup}}=15$):} \texttt{ruido\_1} ($H=3 \le 5$) $\Rightarrow$ \textbf{Rechazada}; \texttt{edad\_dudosa} ($H=11$) $\Rightarrow$ \textbf{Tentativa}; \texttt{ratio\_deuda} ($H=18 \ge 15$) $\Rightarrow$ \textbf{Confirmada}.
 \end{frame}
 
 \begin{frame}{Cuidado con el \textit{Data Leakage} y Comparativa Práctica}
