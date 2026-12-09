@@ -155,16 +155,36 @@
         \quad\Longleftrightarrow\quad
         \ln\!\left(\frac{p(x)}{1 - p(x)}\right) = \beta_0 + \beta'x \quad (\text{\textit{log-odds}}).
     \]
-    \begin{block}{Estimación: Máxima Verosimilitud $\equiv$ Minimizar \textit{Log-Loss}}
+    \vspace{4pt}
+    \begin{block}{¿Por qué no usamos MCO (Modelo de Probabilidad Lineal)?}
+        \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item MCO puede predecir probabilidades fuera de $[0, 1]$ (ej. $\hat{p} = -0.15$ o $1.25$).
+            \item La sigmoide acota siempre la salida en $(0, 1)$ y produce probabilidades bien calibradas, interpretables y auditables en banca.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Función de Pérdida de la Logística: ¿Cómo se Crea el \textit{Log-Loss}?}
+    \small
+    \setlength{\abovedisplayskip}{3pt}
+    \setlength{\belowdisplayskip}{3pt}
+    Mientras en regresión lineal minimizamos el \textbf{MSE} $\frac{1}{n}\sum (y_i - \hat{y}_i)^2$, en clasificación binaria ($y_i \in \{0, 1\}$) penalizamos asignar baja probabilidad a lo que realmente ocurrió:
+    \[
+        \text{Pérdida}_i =
+        \begin{cases}
+            -\ln(\hat{p}_i) & \text{si } y_i = 1 \text{ (sí cayó en mora)}, \\
+            -\ln(1 - \hat{p}_i) & \text{si } y_i = 0 \text{ (pagó bien)}.
+        \end{cases}
+    \]
+    \footnotesize\textit{Ejemplo ($y_i = 1$):} si $\hat{p}_i = 0.99 \Rightarrow -\ln(0.99) \approx \mathbf{0.01}$ (casi sin castigo); si $\hat{p}_i = 0.01 \Rightarrow -\ln(0.01) \approx \mathbf{4.60}$ (castigo severo).
+    \vspace{4pt}
+    \begin{block}{Truco de interruptor: unir ambos casos en UNA sola fórmula}
+        Como $y_i \in \{0, 1\}$, usamos $y_i$ y $(1 - y_i)$ para prender un caso y apagar el otro; promediando sobre las $n$ observaciones obtenemos el \textbf{\textit{Log-Loss}}:
         \[
-            \text{Log-Loss}(\beta) = -\frac{1}{n}\sum_{i=1}^n \Big[\, y_i \ln p(x_i) + (1 - y_i)\ln\big(1 - p(x_i)\big) \,\Big].
+            \text{Log-Loss}(\beta) = -\frac{1}{n}\sum_{i=1}^n \Big[\, y_i \ln(\hat{p}_i) + (1 - y_i)\ln\big(1 - \hat{p}_i\big) \,\Big].
         \]
     \end{block}
-    \begin{itemize}
-        \setlength{\itemsep}{2pt}
-        \item \textbf{Intuición:} si un moroso real ($y_i=1$) recibe $p(x_i) \approx 0.01$, la pérdida $-\ln(0.01) = 4.6$ castiga severamente el error.
-        \item Produce probabilidades bien calibradas, interpretables y auditables en banca.
-    \end{itemize}
 \end{frame}
 
 \begin{frame}{Regresión Logística: De Bernoulli a \textit{Log-Loss} y CPO}
