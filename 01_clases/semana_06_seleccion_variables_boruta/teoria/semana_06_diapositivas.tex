@@ -1,0 +1,195 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\definecolor{unmsmred}{RGB}{128, 22, 34}
+\definecolor{navy}{RGB}{20, 45, 85}
+\definecolor{slate}{RGB}{90, 105, 125}
+\definecolor{softbg}{RGB}{246, 247, 250}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{palette primary}{bg=unmsmred, fg=white}
+\setbeamercolor{palette secondary}{bg=navy, fg=white}
+\setbeamercolor{palette tertiary}{bg=navy, fg=white}
+\setbeamercolor{frametitle}{bg=navy, fg=white}
+\setbeamercolor{block title}{bg=navy, fg=white}
+\setbeamercolor{block body}{bg=softbg, fg=black}
+\setbeamercolor{block title alerted}{bg=unmsmred, fg=white}
+\setbeamercolor{block body alerted}{bg=softbg, fg=black}
+\setbeamertemplate{navigation symbols}{}
+
+\title[Semana 6: Selección de Variables]{Semana 6: Algoritmos de Selección de Variables\\(Mutual Information, RFE, LASSO y Boruta)}
+\subtitle{Machine Learning para Economistas -- VII Ciclo}
+\author[M. Aguirre]{Mauricio Aguirre Stornaiuolo}
+\institute[FCE -- UNMSM]{Facultad de Ciencias Económicas\\Universidad Nacional Mayor de San Marcos}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{Objetivos de la Sesión}
+    \begin{enumerate}
+        \item Comprender por qué la \textbf{selección de variables} reduce el sobreajuste, acelera el entrenamiento y mejora la interpretabilidad en economía y banca.
+        \item Contrastar \textbf{métodos filtro} (Correlación, IV y \textbf{Mutual Information}), \textbf{\textit{wrappers}} (\textbf{RFE}) y \textbf{embebidos} (LASSO).
+        \item Dominar el algoritmo \textbf{Boruta} (variables sombra y prueba binomial) para separar señal real de ruido de forma estadísticamente rigurosa.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Lecturas de referencia}
+        Kuhn \& Johnson (2019), Cap. 10--12; Kursa \& Rudnicki (2010), \textit{Boruta}.
+    \end{block}
+\end{frame}
+
+\begin{frame}{¿Por qué Seleccionar Variables? Taxonomía de Métodos}
+    En bases reales (ENAHO, burós de crédito, transacciones bancarias) es común tener 100--500 columnas, muchas redundantes o puro ruido. Eliminarlas reduce la \textbf{varianza} y facilita la auditoría del modelo.
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.28}
+        \small
+        \begin{tabular}{@{}p{2.6cm}p{5.2cm}p{4.8cm}@{}}
+            \toprule
+            \textbf{Familia} & \textbf{¿Cómo funciona?} & \textbf{Ejemplos clave} \\
+            \midrule
+            \textbf{Filtro} (\textit{Filter}) & Evalúa cada variable con $Y$ \textbf{antes} de entrenar el modelo (rápido). & Correlación (Pearson/Spearman), \textbf{IV}, \textbf{Mutual Information}. \\
+            \textbf{Envoltura} (\textit{Wrapper}) & Entrena el modelo repetidamente probando distintos subconjuntos. & \textbf{RFE / RFECV}, selección paso a paso (\textit{Forward/Backward}). \\
+            \textbf{Embebido} (\textit{Embedded}) & La selección ocurre \textbf{dentro} del propio entrenamiento del modelo. & \textbf{LASSO ($L_1$)}, Elastic Net, importancia de árboles. \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Métodos Filtro (1/2): Correlación vs. \textit{Mutual Information}}
+    \begin{itemize}
+        \setlength{\itemsep}{3pt}
+        \item \textbf{Correlación de Pearson:} mide únicamente relaciones \textbf{lineales}.
+        \item \textbf{Correlación de Spearman:} mide únicamente relaciones \textbf{monótonas} (crecientes o decrecientes).
+        \item \textbf{Limitación crítica:} si una variable tiene relación en forma de ``U'' (ej. riesgo crediticio vs. edad) o cíclica, \textbf{tanto Pearson como Spearman dan casi $0$}.
+    \end{itemize}
+    \vspace{4pt}
+    \begin{block}{Información Mutua (\textit{Mutual Information}, MI)}
+        Mide la reducción de incertidumbre sobre $Y$ al conocer $X$:
+        \[
+            I(X; Y) = \iint p(x, y)\,\ln\!\left(\frac{p(x, y)}{p(x)\,p(y)}\right)\,dx\,dy \;\ge\; 0.
+        \]
+        \footnotesize\textbf{Propiedad clave:} $I(X; Y) = 0 \iff X$ e $Y$ son \textbf{estadísticamente independientes}. Equivale a la divergencia KL entre la conjunta $p(x,y)$ y $p(x)p(y)$ $\Rightarrow$ detecta \textbf{cualquier} relación no lineal.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Demostración: Spearman vs. \textit{Mutual Information} en Datos No Lineales}
+    Considere el siguiente proceso generador con $X_1, X_2, X_3, X_4 \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}(0, 1)$:
+    \[
+        Y = 2.0\,X_1 \;+\; 1.5\,(X_2^2 - 1) \;+\; 2.5\,\sin(2\,X_3) \;+\; 0\cdot X_4 \;+\; \varepsilon.
+    \]
+    \begin{center}
+        \includegraphics[width=0.92\textwidth]{fig_mi_vs_corr.pdf}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Métodos \textit{Wrapper} (RFE) y Embebidos (LASSO)}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{RFE (\textit{Recursive Feature Elimination})}
+                \begin{enumerate}
+                    \setlength{\itemsep}{2pt}
+                    \item Entrena un modelo base (ej. Logística o Random Forest) con todas las variables.
+                    \item Rankea las variables por $|\hat{\beta}_j|$ o importancia.
+                    \item Elimina la(s) peor(es) y reentrena recursivamente hasta quedarse con $k$ variables.
+                \end{enumerate}
+                \footnotesize Con \texttt{RFECV}, el número óptimo $k$ se elige automáticamente por Validación Cruzada.
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Embebidos (LASSO / \texttt{SelectFromModel})}
+                \begin{itemize}
+                    \setlength{\itemsep}{3pt}
+                    \item \textbf{LASSO ($L_1$):} anula coeficientes irrelevantes ($\hat{\beta}_j = 0$) durante la propia estimación.
+                    \item \textbf{Ventaja:} mucho más rápido que un \textit{wrapper} en bases con cientos de columnas.
+                    \item \textbf{Limitación:} LASSO solo captura relaciones lineales (a menos que previamente transformes con WoE o polinomios).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Algoritmo Boruta (1/2): ¿Dónde Cortar el Ranking?}
+    Los métodos de ranking (MI, IV, importancia de árboles) ordenan las variables de mejor a peor, pero dejan abierta una pregunta arbitraria: \textbf{``¿me quedo con las top 5, top 10 o top 15?''}
+    \vspace{4pt}
+    \begin{block}{La idea brillante de Boruta (Kursa \& Rudnicki, 2010)}
+        En lugar de fijar un umbral arbitrario, Boruta crea \textbf{variables sombra (\textit{shadow features})}:
+        \begin{itemize}
+            \setlength{\itemsep}{2pt}
+            \item Duplica cada variable $X_j$ y \textbf{permuta aleatoriamente sus filas} $\Rightarrow$ rompe cualquier relación real con $Y$ (puro ruido garantizado con la misma distribución marginal).
+            \item Una variable real $X_j$ solo merece sobrevivir si logra \textbf{superar consistentemente a la mejor variable sombra} ($\text{MZSA} = \max_k \text{Imp}(X_k^{\text{shadow}})$).
+        \end{itemize}
+    \end{block}
+    \small\textbf{Enfoque ``All-Relevant'':} a diferencia de LASSO (que elige una de dos variables colineales), Boruta conserva \textbf{todas} las variables verdaderamente relevantes.
+\end{frame}
+
+\begin{frame}{Algoritmo Boruta (2/2): Pasos y Prueba Estadística Binomial}
+    \small
+    \begin{enumerate}
+        \setlength{\itemsep}{3pt}
+        \item \textbf{Generar sombras:} construir la matriz ampliada $[X,\; X_{\text{shadow}}]$ duplicando y permutando columnas.
+        \item \textbf{Calcular importancias:} entrenar un \textit{Random Forest} sobre $[X,\; X_{\text{shadow}}]$ y obtener la importancia ($Z$-score) de todas las variables reales y sombra.
+        \item \textbf{Registrar \textit{hits}:} definir $\text{MZSA} = \max \text{Imp}(X_{\text{shadow}})$. Si $\text{Imp}(X_j) > \text{MZSA}$, la variable real $X_j$ suma un \textbf{acierto (\textit{hit})}.
+        \item \textbf{Iterar y decidir (Prueba Binomial):} repetir $T$ iteraciones (ej. $T=100$). Bajo $H_0$ (la variable es puro ruido), la probabilidad de superar al azar a $\text{MZSA}$ es $p = 0.5$:
+        \begin{itemize}
+            \setlength{\itemsep}{1pt}
+            \item \textbf{Confirmada:} supera a $\text{MZSA}$ con significancia estadística ($p\text{-valor} < \alpha$).
+            \item \textbf{Rechazada:} cae significativamente por debajo de $\text{MZSA}$ $\Rightarrow$ se elimina.
+            \item \textbf{Tentativa:} no alcanzó significancia en $T$ iteraciones (se decide por criterio de negocio).
+        \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Cuidado con el \textit{Data Leakage} y Comparativa Práctica}
+    \begin{alertblock}{Regla de oro de validación}
+        \textbf{Nunca} ejecutes \textit{Mutual Information}, IV, RFE o Boruta usando toda la base antes de dividir en \textit{Train} y \textit{Test}: seleccionar variables viendo el \textit{Test} introduce un sesgo optimista severo.
+    \end{alertblock}
+    \vspace{4pt}
+    \begin{table}
+        \centering
+        \renewcommand{\arraystretch}{1.22}
+        \footnotesize
+        \begin{tabular}{@{}p{2.6cm}p{2.5cm}p{2.8cm}p{4.8cm}@{}}
+            \toprule
+            \textbf{Método} & \textbf{¿No lineales?} & \textbf{¿Multivariado?} & \textbf{Cuándo usarlo} \\
+            \midrule
+            \textbf{IV / Spearman} & Parcial / Monótona & No (univariado) & Primer filtro rápido en riesgo crediticio. \\
+            \textbf{Mutual Info} & \textbf{Sí} & No (univariado) & Detectar relaciones en ``U'' o complejas rápido. \\
+            \textbf{LASSO ($L_1$)} & No (lineal) & \textbf{Sí} & Modelos lineales/logísticos con muchas columnas. \\
+            \textbf{RFE / RFECV} & Según modelo base & \textbf{Sí} & Fijar un número compacto de variables $k$. \\
+            \textbf{Boruta} & \textbf{Sí} (árboles) & \textbf{Sí} & Selección estadísticamente robusta (\textit{all-relevant}). \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+\end{frame}
+
+\begin{frame}{Resumen y Actividad de Laboratorio}
+    \textbf{Ideas clave de hoy:}
+    \begin{enumerate}
+        \item La correlación de Pearson/Spearman es ciega a relaciones no monótonas; \textbf{Mutual Information} las detecta.
+        \item \textbf{Boruta} elimina el corte arbitrario comparando cada variable contra copias de ruido (\textit{shadow features}) mediante prueba binomial.
+        \item Toda selección de variables se ajusta \textbf{exclusivamente en \textit{Train}}.
+    \end{enumerate}
+    \vspace{6pt}
+    \begin{block}{Laboratorio de hoy (\texttt{lab\_06\_seleccion\_variables\_boruta.ipynb})}
+        \begin{itemize}
+            \item Reproducir el experimento no lineal $Y = 2X_1 + 1.5(X_2^2-1) + 2.5\sin(2X_3)$: Spearman vs. MI.
+            \item Comparar **IV**, **Mutual Information**, **LASSO**, **RFECV** y **Boruta** sobre una cartera con 15 variables de ruido puro.
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\end{document}
