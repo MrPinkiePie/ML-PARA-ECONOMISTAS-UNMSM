@@ -79,40 +79,77 @@
     \]
     \begin{table}
         \centering
-        \renewcommand{\arraystretch}{1.28}
-        \begin{tabular}{@{}p{3.0cm}p{5.2cm}p{4.6cm}@{}}
+        \renewcommand{\arraystretch}{1.32}
+        \begin{tabular}{@{}p{3.8cm}p{8.8cm}@{}}
             \toprule
-            \textbf{Criterio $I(R)$} & \textbf{Fórmula} & \textbf{Uso típico} \\
+            \textbf{Criterio $I(R)$} & \textbf{Fórmula} \\
             \midrule
-            \textbf{Impureza de Gini} & $G(R) = 1 - \sum_{k} p_k^2 \;\; \big(\text{binario: } 2p(1-p)\big)$ & Clasificación (por defecto en \texttt{sklearn}). \\
-            \textbf{Entropía} & $H(R) = -\sum_{k} p_k \log_2 p_k$ & Clasificación (ganancia de información). \\
-            \textbf{MSE / Varianza} & $\frac{1}{n_R}\sum_{i \in R} (y_i - \bar{y}_R)^2$ & Árboles de regresión. \\
+            \textbf{Impureza de Gini} & $G(R) = 1 - \sum_{k} p_k^2 \qquad \big(\text{caso binario: } 2p(1-p)\big)$ \\
+            \textbf{Entropía} & $H(R) = -\sum_{k} p_k \log_2 p_k$ \\
+            \textbf{MSE / Varianza} & $\dfrac{1}{n_R}\sum_{i \in R} (y_i - \bar{y}_R)^2$ \\
             \bottomrule
         \end{tabular}
     \end{table}
     \footnotesize\textit{Propiedad:} si un nodo es \textbf{puro} ($p=0$ o $p=1$), entonces $G(R) = 0$ y $H(R) = 0$. La impureza máxima ocurre en $p = 0.5$ ($G = 0.5$, $H = 1$).
 \end{frame}
 
-\begin{frame}{Ejemplo Numérico: Primer Corte Óptimo en CART (Gini)}
-    \small
-    Considere 4 solicitantes de microcrédito ordenados por ingreso ($X$, miles S/) con etiqueta $Y \in \{0, 1\}$ (mora):
+\begin{frame}{Ejemplo Numérico (1/2): Planteamiento del Primer Corte}
+    Considere 4 solicitantes de microcrédito ordenados por ingreso mensual ($X$, en miles de soles) con etiqueta de mora $Y \in \{0, 1\}$:
+    \vspace{6pt}
     \begin{center}
         \begin{tabular}{@{}ccccc@{}}
             \toprule
-            Solicitante $i$ & 1 & 2 & 3 & 4 \\
+            \textbf{Solicitante $i$} & 1 & 2 & 3 & 4 \\
             \midrule
-            Ingreso $X_i$ & $1.0$ & $2.0$ & $3.5$ & $5.0$ \\
-            Mora $Y_i$ & $1$ & $1$ & $0$ & $1$ \\
+            \textbf{Ingreso $X_i$} & $1.0$ & $2.0$ & $3.5$ & $5.0$ \\
+            \textbf{Mora $Y_i$} & $1$ & $1$ & $0$ & $1$ \\
             \bottomrule
         \end{tabular}
     \end{center}
-    \begin{itemize}
-        \setlength{\itemsep}{2pt}
-        \item \textbf{Nodo raíz:} $p = 3/4 = 0.75 \implies G(\text{Raíz}) = 2(0.75)(0.25) = \mathbf{0.375}$.
-        \item \textbf{Corte A ($X \le 2.75$):} Izq. $\{1,1\}$ ($G_L = 0$); Der. $\{0,1\}$ ($G_R = 0.5$) $\implies G_A = \frac{2}{4}(0) + \frac{2}{4}(0.5) = \mathbf{0.250}$ ($\Delta G = 0.125$).
-        \item \textbf{Corte B ($X \le 4.25$):} Izq. $\{1,1,0\}$ ($G_L = 4/9 \approx 0.444$); Der. $\{1\}$ ($G_R = 0$) $\implies G_B = \frac{3}{4}(\frac{4}{9}) = \mathbf{0.333}$ ($\Delta G = 0.042$).
-    \end{itemize}
-    \textbf{Decisión:} CART elige \textbf{$X \le 2.75$} por lograr la mayor reducción de impureza ($0.125 > 0.042$).
+    \vspace{6pt}
+    \begin{block}{Pregunta para resolver en clase}
+        \begin{enumerate}
+            \setlength{\itemsep}{3pt}
+            \item Calcule la impureza de Gini del \textbf{nodo raíz} ($G(R) = 2p(1-p)$).
+            \item Evalúe los cortes candidatos \textbf{Corte A ($X \le 2.75$)} vs. \textbf{Corte B ($X \le 4.25$)}. ¿Cuál elige CART y por qué?
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Ejemplo Numérico (2/2): Comparación de Cortes en Paralelo}
+    \small
+    \textbf{Nodo raíz:} hay 3 morosos de 4 solicitantes ($p = 3/4 = 0.75$) $\implies G(\text{Raíz}) = 2(0.75)(0.25) = \mathbf{0.375}$.
+    \vspace{4pt}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Corte A: $X \le 2.75$}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item \textbf{Izquierda:} $\{1, 1\}$ ($n_L = 2, p_L = 1$)\\
+                          $\Rightarrow G_L = 2(1)(0) = \mathbf{0}$.
+                    \item \textbf{Derecha:} $\{0, 1\}$ ($n_R = 2, p_R = 0.5$)\\
+                          $\Rightarrow G_R = 2(0.5)(0.5) = \mathbf{0.5}$.
+                    \item \textbf{Ponderado:} $\frac{2}{4}(0) + \frac{2}{4}(0.5) = \mathbf{0.250}$.
+                    \item \textbf{Ganancia:} $\Delta G_A = 0.375 - 0.250 = \mathbf{0.125}$.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Corte B: $X \le 4.25$}
+                \begin{itemize}
+                    \setlength{\itemsep}{2pt}
+                    \item \textbf{Izquierda:} $\{1, 1, 0\}$ ($n_L = 3, p_L = 2/3$)\\
+                          $\Rightarrow G_L = 2(\frac{2}{3})(\frac{1}{3}) = \mathbf{0.444}$.
+                    \item \textbf{Derecha:} $\{1\}$ ($n_R = 1, p_R = 1$)\\
+                          $\Rightarrow G_R = 2(1)(0) = \mathbf{0}$.
+                    \item \textbf{Ponderado:} $\frac{3}{4}(0.444) + \frac{1}{4}(0) = \mathbf{0.333}$.
+                    \item \textbf{Ganancia:} $\Delta G_B = 0.375 - 0.333 = \mathbf{0.042}$.
+                \end{itemize}
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+    \vspace{4pt}
+    \textbf{Decisión:} CART elige el \textbf{Corte A ($X \le 2.75$)} por lograr mayor reducción de impureza ($0.125 > 0.042$).
 \end{frame}
 
 \begin{frame}{Árbol CART Real (\texttt{sklearn.datasets.load\_breast\_cancer})}
@@ -209,6 +246,13 @@
         \end{tabular}
     \end{table}
     \footnotesize\textbf{Regla obligatoria:} como SVM depende de normas $\|w\|^2$ y distancias $\|x - z\|^2$, \textbf{siempre estandarizar $X$ antes} (\texttt{StandardScaler} dentro de un \texttt{Pipeline}).
+\end{frame}
+
+\begin{frame}{Intuición Geométrica del Truco del Kernel: De 2D a 3D}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{fig_kernel_2d_3d.pdf}
+    \end{center}
+    \footnotesize Al proyectar $(x_1, x_2) \mapsto (x_1, x_2, x_1^2 + x_2^2)$, dos clases concéntricas imposibles de separar con una recta en 2D se vuelven \textbf{perfectamente separables mediante un plano} en 3D.
 \end{frame}
 
 \begin{frame}{Resumen y Actividad de Laboratorio}
